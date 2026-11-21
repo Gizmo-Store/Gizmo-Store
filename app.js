@@ -16,6 +16,12 @@ let fabUpEl = null;
 
 const esc = (t) => (t || '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
+function optImg(url, width = 500) {
+  if (!url || !url.includes('ik.imagekit.io')) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}tr=w-${width},f-auto,q-80`;
+}
+
 function normalizePhone(p) {
   if (!p) return '';
   let s = p.toString().replace(/[-.\s+]/g, '');
@@ -29,6 +35,7 @@ function normalizePhone(p) {
    Slider Initialization
 ────────────────────────────────────────────── */
 let globalSliderInterval; // အပြင်ဘက်သို့ ထုတ်လိုက်ပါသည်
+let sliderAbortController = null;
 
 function initSlider() {
   const track = document.getElementById('sliderTrack');
@@ -36,6 +43,9 @@ function initSlider() {
   
   // 🌟 အဟောင်းများကို ရှင်းလင်းခြင်း (Timer များနှင့် Clone များ ရောထွေးမှုမဖြစ်စေရန်)
   clearInterval(globalSliderInterval);
+  if (sliderAbortController) sliderAbortController.abort();
+  sliderAbortController = new AbortController();
+  const { signal } = sliderAbortController;
   const oldClones = track.querySelectorAll('#first-clone, #last-clone');
   oldClones.forEach(c => c.remove());
   
@@ -129,7 +139,7 @@ function initSlider() {
   track.addEventListener('touchstart', (e) => {
     startX = e.touches[0].clientX;
     clearInterval(globalSliderInterval); 
-  }, { passive: true });
+  }, { passive: true, signal });
 
   track.addEventListener('touchend', (e) => {
     let endX = e.changedTouches[0].clientX;
@@ -142,14 +152,14 @@ function initSlider() {
     } else {
       resetInterval(); 
     }
-  });
+  }, { signal });
 
   const prevBtn = document.getElementById('sliderPrev');
   const nextBtn = document.getElementById('sliderNext');
-  if (prevBtn) prevBtn.addEventListener('click', () => { if(!isTransitioning) goToSlide(currentSlide - 1); });
-  if (nextBtn) nextBtn.addEventListener('click', () => { if(!isTransitioning) goToSlide(currentSlide + 1); });
+  if (prevBtn) prevBtn.addEventListener('click', () => { if(!isTransitioning) goToSlide(currentSlide - 1); }, { signal });
+  if (nextBtn) nextBtn.addEventListener('click', () => { if(!isTransitioning) goToSlide(currentSlide + 1); }, { signal });
 
-  track.addEventListener('transitionend', handleBoundary);
+  track.addEventListener('transitionend', handleBoundary, { signal });
 
   function resetInterval() {
     clearInterval(globalSliderInterval);
@@ -177,7 +187,7 @@ function initSlider() {
       track.style.transform = `translateX(-${currentSlide * 100}%)`;
       isTransitioning = false;
     }, 50);
-  });
+  }, { signal });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -294,7 +304,7 @@ async function fetchProducts() {
   }
 
   try {
-    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js");
+    const { initializeApp, getApps, getApp } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js");
     const { getFirestore, collection, getDocs } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js");
 
     const firebaseConfig = {
@@ -307,7 +317,7 @@ async function fetchProducts() {
       appId: "1:7806025755:web:ed43f9d95ced51f75878be"
     };
 
-    const app = initializeApp(firebaseConfig);
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
     // ၂။ ၃ မိနစ်ကျော်သွားပါက Data သစ်ဆွဲယူခြင်း
@@ -328,7 +338,7 @@ async function fetchProducts() {
       
       if (timeA !== timeB) return timeB - timeA;
 
-      return (a.title || '').localeCompare(b.title || '');
+      return String(a.title || '').localeCompare(String(b.title || ''));
     });
 
     const sliderSnapshot = await getDocs(collection(db, "sliders"));
@@ -441,17 +451,18 @@ function setTab(brand, el){
 }
 
 function applyFilter(q, isBrand){
-  const cleanQ = q.replace(/\s+/g, ''); 
+  const safeQ = String(q || '').toLowerCase();
+  const cleanQ = safeQ.replace(/\s+/g, ''); 
   
   filteredProducts = allProducts.filter(item => {
-    const brandStr = (item.brand || '').toLowerCase().trim();
-    const titleStr = (item.title || '').toLowerCase();
+    const brandStr = String(item.brand || '').toLowerCase().trim();
+    const titleStr = String(item.title || '').toLowerCase();
     const titleNoSpace = titleStr.replace(/\s+/g, '');
     
     if (isBrand) {
-      return q === 'all' || brandStr === q; 
+      return safeQ === 'all' || brandStr === safeQ; 
     } else {
-      return titleNoSpace.includes(cleanQ) || brandStr.includes(q);
+      return titleNoSpace.includes(cleanQ) || brandStr.includes(safeQ);
     }
   });
   
@@ -475,7 +486,8 @@ function renderGrid(appendOnly = false) {
     const title = esc(item.title);
     const price = esc(item.price);
     const desc = esc(item.desc);
-    const imgSrc = item.img ? esc(item.img) : fallbackImg;
+    const fullImgSrc = item.img ? esc(item.img) : fallbackImg;
+    const thumbImgSrc = item.img ? esc(optImg(item.img, 500)) : fallbackImg;
     
     const el = document.createElement('div');
     el.className = 'prd-card';
@@ -485,11 +497,11 @@ function renderGrid(appendOnly = false) {
     
     el.innerHTML = `
       <div class="card-thumb">
-        <img loading="lazy" decoding="async" src="${imgSrc}" alt="${title}" width="200" height="200"
-          onerror="this.onerror=null; this.src='${fallbackImg}'"
-          onclick="viewImg(this.src)"
+        <img loading="lazy" decoding="async" src="${thumbImgSrc}" data-full="${fullImgSrc}" alt="${title}" width="200" height="200"
+          onerror="this.onerror=null; this.src='${fallbackImg}'; this.dataset.full='${fallbackImg}';"
+          onclick="viewImg(this.dataset.full || this.src)"
           role="button" tabindex="0" aria-label="Zoom image"
-          onkeydown="if(event.key==='Enter'||event.key===' ') viewImg(this.src)">
+          onkeydown="if(event.key==='Enter'||event.key===' ') viewImg(this.dataset.full || this.src)">
       </div>
       <div class="card-body">
         <div class="card-brand">${esc(item.brand)}</div>
@@ -673,6 +685,8 @@ async function doTrack(){
     toast('အင်တာနက် ချိတ်ဆက်မှု မရှိပါ။ Data သို့မဟုတ် Wi-Fi ကို ဖွင့်ပါ။');
     return;
   }
+
+  if (typeof gtag === 'function') gtag('event', 'check_tracking');
 
   const trackBtn = document.querySelector('#track-modal .btn-primary');
   const originalText = trackBtn.innerText;

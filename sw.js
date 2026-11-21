@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gizmo-app-v5';
+const CACHE_NAME = 'gizmo-app-v6';
 const urlsToCache = [
   './',
   'index.html',
@@ -43,6 +43,9 @@ self.addEventListener('fetch', event => {
   if (
     event.request.method !== 'GET' ||
     event.request.url.includes('script.google.com') ||
+    event.request.url.includes('firestore.googleapis.com') ||
+    event.request.url.includes('google-analytics.com') ||
+    event.request.url.includes('googletagmanager.com') ||
     !event.request.url.startsWith('http')
   ) {
     return;
