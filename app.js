@@ -17,7 +17,7 @@ let fabUpEl = null;
 const esc = (t) => (t || '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
 function optImg(url, width = 500) {
-  if (!url || !url.includes('ik.imagekit.io')) return url;
+  if (typeof url !== 'string' || !url.includes('ik.imagekit.io') || url.includes('tr=')) return url || fallbackImg;
   const sep = url.includes('?') ? '&' : '?';
   return `${url}${sep}tr=w-${width},f-auto,q-80`;
 }
@@ -327,8 +327,9 @@ async function fetchProducts() {
     
     // 🌟 Order နံပါတ်ကို ဦးစားပေးမည် > ထို့နောက် နောက်ဆုံးတင်သောပစ္စည်း (createdAt) > ထို့နောက် A-Z
     newProducts.sort((a, b) => {
-      const orderA = a.order !== undefined ? Number(a.order) : 99999;
-      const orderB = b.order !== undefined ? Number(b.order) : 99999;
+      const parseOrder = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v))) ? Number(v) : 99999;
+      const orderA = parseOrder(a.order);
+      const orderB = parseOrder(b.order);
       if (orderA !== orderB) return orderA - orderB;
 
       // အချိန် (Timestamp) ကို ဖတ်၍ အသစ်ကို အပေါ်တင်မည်
@@ -354,17 +355,13 @@ async function fetchProducts() {
     });
     
     if (newProducts.length > 0) {
-      const newProductsStr = JSON.stringify(sortObjectKeys(newProducts));
-      const newSlidersStr = JSON.stringify(sortObjectKeys(newSliders));
+      const newProductsStr = JSON.stringify(sortObjectKeys(JSON.parse(JSON.stringify(newProducts))));
+      const newSlidersStr = JSON.stringify(sortObjectKeys(JSON.parse(JSON.stringify(newSliders))));
 
       // ၃။ သေချာစွာ နှိုင်းယှဉ်ခြင်း (စျေးနှုန်း/ပစ္စည်း အသစ်ရှိမှသာ Refresh လုပ်မည်)
       if (newProductsStr !== cachedProductsStr || newSlidersStr !== cachedSlidersStr) {
         console.log("Data အသစ်တွေ့ရှိပါသည်။ UI ကို Refresh လုပ်ပါမည်။");
-        localStorage.setItem('gz_cache_v6', JSON.stringify({
-          timestamp: Date.now(),
-          products: newProducts,
-          sliders: newSliders
-        }));
+        try { localStorage.setItem('gz_cache_v6', JSON.stringify({ timestamp: Date.now(), products: newProducts, sliders: newSliders })); } catch (err) { console.warn('Cache save skipped:', err); }
         
         allProducts = newProducts;
         if (newSlidersStr !== cachedSlidersStr && newSliders.length > 0) {
@@ -379,11 +376,7 @@ async function fetchProducts() {
       } else {
         console.log("အဟောင်းနှင့် အသစ် တူညီနေပါသည်။ Refresh လုပ်မည်မဟုတ်ပါ။");
         // တူညီနေလျှင် UI ကို ပြန်မဆွဲပါ။ ၃ မိနစ် Timer ကိုသာ အသစ်ပြန်မှတ်ပေးပါမည်။
-        localStorage.setItem('gz_cache_v6', JSON.stringify({
-          timestamp: Date.now(),
-          products: newProducts,
-          sliders: newSliders
-        }));
+        try { localStorage.setItem('gz_cache_v6', JSON.stringify({ timestamp: Date.now(), products: newProducts, sliders: newSliders })); } catch (err) { console.warn('Cache save skipped:', err); }
       }
     }
   } catch (e) {
@@ -665,7 +658,7 @@ function openContact(title){
 function doPlatform(p){
   const textMsg = orderProd ? 'Hi, I want to inquire about: ' + orderProd : 'Hi, I would like to inquire about your products.';
   if (p === 'messenger') {
-    window.open('https://m.me/1UdKJrfqfP', '_blank', 'noopener,noreferrer');
+    window.open('https://www.facebook.com/share/1UdKJrfqfP/?mibextid=wwXIfr', '_blank', 'noopener,noreferrer');
   } else if (p === 'telegram') {
     window.open('https://t.me/GizmoMDY1?text=' + encodeURIComponent(textMsg), '_blank', 'noopener,noreferrer');
   }
@@ -779,16 +772,12 @@ async function doTrack(){
 
     // Track Modal ကို User က ကြိုပိတ်မသွားဘဲ ဖွင့်ထားဆဲဖြစ်မှသာ Result Modal ကို ပြပေးပါမည်
     if (document.getElementById('track-modal').classList.contains('open')) {
-      closeMod('track-modal');
-      
-      setTimeout(() => {
-        openMod('result-modal'); // Modal ကို အရင်ဖွင့်ပါမည်
-        
-        // 🌟 Modal ပွင့်လာပြီး (Render ဖြစ်ပြီး) မှသာ Scroll ကို အပေါ်ဆုံးသို့ တင်ပေးရပါမည်
-        document.getElementById('parcels-wrap').scrollTop = 0;
-        const resModalCard = document.querySelector('#result-modal .modal-card');
-        if (resModalCard) resModalCard.scrollTop = 0;
-      }, 300);
+      const trackInput = document.getElementById('trackInp');
+      if (trackInput) trackInput.value = '';
+      openMod('result-modal');
+      document.getElementById('parcels-wrap').scrollTop = 0;
+      const resModalCard = document.querySelector('#result-modal .modal-card');
+      if (resModalCard) resModalCard.scrollTop = 0;
     }
 
   } catch (error) {

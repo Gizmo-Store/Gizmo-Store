@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gizmo-app-v6';
+const CACHE_NAME = 'gizmo-app-v7';
 const urlsToCache = [
   './',
   'index.html',
@@ -7,7 +7,6 @@ const urlsToCache = [
   'manifest.json'
 ];
 
-// App Install
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
@@ -19,7 +18,6 @@ self.addEventListener('install', event => {
   );
 });
 
-// Activate & Clean Old Caches
 self.addEventListener('activate', event => {
   event.waitUntil(
     Promise.all([
@@ -37,34 +35,25 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Network First with Cache Fallback for GET requests
 self.addEventListener('fetch', event => {
-  // Ignore non-GET, Google Apps Script, and extension requests
-  if (
-    event.request.method !== 'GET' ||
-    event.request.url.includes('script.google.com') ||
-    event.request.url.includes('firestore.googleapis.com') ||
-    event.request.url.includes('google-analytics.com') ||
-    event.request.url.includes('googletagmanager.com') ||
-    !event.request.url.startsWith('http')
-  ) {
+  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
+    return;
+  }
+
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) {
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
-      const fetchPromise = fetch(event.request)
-        .then(networkResponse => {
-          // type === 'basic' ကန့်သတ်ချက်ကို ဖြုတ်ပြီး Opaque response (status 0) ကိုပါ လက်ခံပေးရန်
-          if (networkResponse && (networkResponse.status === 200 || networkResponse.status === 0)) {
-            const resClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
+    fetch(event.request)
+      .then(networkResponse => {
+        if (networkResponse && networkResponse.status === 200) {
+          const resClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
