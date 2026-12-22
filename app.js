@@ -511,9 +511,9 @@ function renderGrid(appendOnly = false) {
       <div class="card-thumb">
         <img loading="${loadMode}" decoding="async" src="${thumbImgSrc}" data-full="${fullImgSrc}" alt="${title}" width="200" height="200"
           onerror="this.onerror=null; this.src='${fallbackImg}'; this.dataset.full='${fallbackImg}';"
-          onclick="viewImg(this.dataset.full || this.src, this.src)"
+          onclick="viewImg(this.dataset.full || this.src, this.src, this)"
           role="button" tabindex="0" aria-label="Zoom image"
-          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); viewImg(this.dataset.full || this.src, this.src);}">
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); viewImg(this.dataset.full || this.src, this.src, this);}">
       </div>
       <div class="card-body">
         <div class="card-brand">${esc(item.brand)}</div>
@@ -650,12 +650,17 @@ function closeMod(id) {
     if (trackInput) trackInput.value = '';
   }
   if (id === 'img-modal') {
+    imgLoadToken++;
     setTimeout(() => {
       if (!el.classList.contains('open')) {
         const imgEl = document.getElementById('modal-img');
-        if (imgEl) imgEl.removeAttribute('src');
+        if (imgEl) {
+          imgEl.removeAttribute('src');
+          imgEl.style.width = '';
+          imgEl.style.height = '';
+        }
       }
-    }, 320);
+    }, 260);
   }
 }
 
@@ -679,24 +684,52 @@ document.addEventListener('keydown', (e) => {
 
 let imgLoadToken = 0;
 
-function viewImg(fullSrc, thumbSrc){
+function viewImg(fullSrc, thumbSrc, clickedEl){
   const imgEl = document.getElementById('modal-img');
   const token = ++imgLoadToken;
   const instantSrc = thumbSrc || fullSrc || fallbackImg;
   const hdSrc = optImg(fullSrc || thumbSrc, 1080);
 
+  // Desktop မှာ 500px -> 680px အရွယ်အစား မခုန်အောင် နောက်ဆုံး Size ကို ကြိုသတ်မှတ်ထားမည်
+  if (clickedEl && clickedEl.naturalWidth && clickedEl.naturalHeight) {
+    const ratio = clickedEl.naturalWidth / clickedEl.naturalHeight;
+    const maxW = Math.min(window.innerWidth * 0.9, 680);
+    const maxH = Math.max(200, window.innerHeight - 140);
+    let w = maxW;
+    let h = w / ratio;
+    if (h > maxH) {
+      h = maxH;
+      w = h * ratio;
+    }
+    imgEl.style.width = `${Math.round(w)}px`;
+    imgEl.style.height = `${Math.round(h)}px`;
+  } else {
+    imgEl.style.width = '';
+    imgEl.style.height = '';
+  }
+
   imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = fallbackImg; };
   imgEl.src = instantSrc;
-  openMod('img-modal');
+
+  requestAnimationFrame(() => {
+    if (token === imgLoadToken) openMod('img-modal');
+  });
 
   if (hdSrc && hdSrc !== instantSrc && !hdSrc.startsWith('data:')) {
     const preloader = new Image();
     preloader.decoding = 'async';
-    preloader.onload = () => {
+    const applyHd = () => {
       if (token !== imgLoadToken) return;
       const modal = document.getElementById('img-modal');
       if (modal && modal.classList.contains('open')) {
         imgEl.src = hdSrc;
+      }
+    };
+    preloader.onload = () => {
+      if (typeof preloader.decode === 'function') {
+        preloader.decode().then(applyHd).catch(applyHd);
+      } else {
+        applyHd();
       }
     };
     preloader.src = hdSrc;

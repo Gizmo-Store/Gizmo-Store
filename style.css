@@ -50,6 +50,7 @@
       display: flex;
       flex-direction: column;
     }
+    body.locked .announce-track { animation-play-state: paused; }
     body.locked {
       overflow: hidden;
       /* position: fixed ကို ဖြုတ်လိုက်ခြင်းဖြင့် Modal အဖွင့်/အပိတ်တွင် Scroll အပေါ်ဆုံးသို့ ခုန်တက်သွားသည့် ပြဿနာကို ဖြေရှင်းထားပါသည် */
@@ -329,14 +330,16 @@
     /* ── Modals ── */
     .modal {
       position:fixed; inset:0; z-index:2000; display:flex; align-items:flex-end; justify-content:center; padding:0;
-      background:rgba(0,0,0,0); visibility:hidden; pointer-events:none;
-      transition:background var(--t) ease, visibility 0s linear var(--t);
+      background:rgba(0,0,0,.68); opacity:0; visibility:hidden; pointer-events:none;
+      will-change:opacity;
+      transition:opacity .24s ease, visibility 0s linear .24s;
     }
     /* touch-action: none ကို ထည့်သွင်းခြင်းဖြင့် iOS ပွတ်ဆွဲမှု (Swipe) ကို တားမြစ်မည် */
     .modal.open {
-      visibility:visible; pointer-events:auto; background:rgba(0,0,0,.68);
-      backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-      touch-action:none; transition:background var(--t) ease, visibility 0s linear 0s;
+      opacity:1; visibility:visible; pointer-events:auto;
+      backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+      touch-action:none;
+      transition:opacity .24s ease, visibility 0s linear 0s;
     }
     @media(min-width:560px) {.modal {align-items:center; padding:20px}}
     
@@ -390,6 +393,9 @@
     #img-modal {
       align-items: center;
       justify-content: center;
+      background: rgba(0, 0, 0, 0.86);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
       padding: calc(56px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
     }
     .img-modal-box {
@@ -398,16 +404,17 @@
       align-items: center;
       justify-content: center;
       max-width: min(90vw, 680px);
-      transform: scale(.94);
+      transform: translate3d(0, 0, 0) scale(.95);
       opacity: 0;
       will-change: transform, opacity;
-      transition: transform .26s var(--ease), opacity .22s ease;
+      transition: transform .24s cubic-bezier(.16, 1, .3, 1), opacity .2s ease;
     }
     #img-modal.open .img-modal-box {
-      transform: scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
       opacity: 1;
     }
     #img-modal img {
+      display: block;
       max-width: 100%;
       max-height: calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       object-fit: contain;
