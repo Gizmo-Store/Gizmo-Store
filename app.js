@@ -77,9 +77,10 @@ function initSlider() {
   track.appendChild(firstClone);
   track.insertBefore(lastClone, slides[0]);
 
-  let currentSlide = 1; 
-  let isTransitioning = false; 
+  let currentSlide = 1;
+  let isTransitioning = false;
   let transitionTimeout;
+  signal.addEventListener('abort', () => clearTimeout(transitionTimeout), { once: true });
 
   track.style.transform = `translateX(-${currentSlide * 100}%)`;
 
@@ -393,6 +394,10 @@ async function _runFetchProducts(isBackground = false) {
         // တူညီနေလျှင် UI ကို ပြန်မဆွဲပါ။ ၃ မိနစ် Timer ကိုသာ အသစ်ပြန်မှတ်ပေးပါမည်။
         try { localStorage.setItem('gz_cache_v6', JSON.stringify({ timestamp: Date.now(), products: newProducts, sliders: newSliders })); } catch (err) { console.warn('Cache save skipped:', err); }
       }
+    } else if (!hasOldData) {
+      allProducts = [];
+      if (newSliders.length > 0) renderSliders(newSliders);
+      renderInitialData();
     }
   } catch (e) {
     console.error('Firebase Error:', e);
@@ -434,7 +439,7 @@ function renderSliders(slidersData) {
     picture.className = 'slide';
     picture.innerHTML = `
       <source media="(min-width: 1024px)" srcset="${desktopImg}">
-      <img src="${mobileImg}" alt="Promo ${index + 1}" fetchpriority="${index === 0 ? 'high' : 'auto'}" width="800" height="450" draggable="false">
+      <img src="${mobileImg}" alt="Promo ${index + 1}" decoding="async" fetchpriority="${index === 0 ? 'high' : 'auto'}" width="800" height="450" draggable="false">
     `;
     track.appendChild(picture);
   });
@@ -489,12 +494,12 @@ function renderGrid(appendOnly = false) {
   const startIndex = appendOnly ? displayLimit - PER_PAGE : 0;
   const itemsToShow = filteredProducts.slice(startIndex, displayLimit);
   
-  itemsToShow.forEach((item) => {
+  itemsToShow.forEach((item, idx) => {
     const title = esc(item.title);
     const price = esc(item.price);
-    const desc = esc(item.desc);
     const fullImgSrc = item.img ? esc(item.img) : fallbackImg;
     const thumbImgSrc = item.img ? esc(optImg(item.img, 500)) : fallbackImg;
+    const loadMode = (!appendOnly && idx < 4) ? 'eager' : 'lazy';
     
     const el = document.createElement('div');
     el.className = 'prd-card';
@@ -504,11 +509,11 @@ function renderGrid(appendOnly = false) {
     
     el.innerHTML = `
       <div class="card-thumb">
-        <img loading="lazy" decoding="async" src="${thumbImgSrc}" data-full="${fullImgSrc}" alt="${title}" width="200" height="200"
+        <img loading="${loadMode}" decoding="async" src="${thumbImgSrc}" data-full="${fullImgSrc}" alt="${title}" width="200" height="200"
           onerror="this.onerror=null; this.src='${fallbackImg}'; this.dataset.full='${fallbackImg}';"
-          onclick="viewImg(this.dataset.full || this.src)"
+          onclick="viewImg(this.dataset.full || this.src, this.src)"
           role="button" tabindex="0" aria-label="Zoom image"
-          onkeydown="if(event.key==='Enter'||event.key===' ') viewImg(this.dataset.full || this.src)">
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); viewImg(this.dataset.full || this.src, this.src);}">
       </div>
       <div class="card-body">
         <div class="card-brand">${esc(item.brand)}</div>
@@ -659,6 +664,9 @@ window.addEventListener('popstate', () => {
   if (openModals.length > 0) {
     openModals.forEach(m => m.classList.remove('open'));
     document.body.classList.remove('locked');
+    imgLoadToken++;
+    const trackInput = document.getElementById('trackInp');
+    if (trackInput) trackInput.value = '';
   }
 });
 
@@ -669,11 +677,30 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-function viewImg(src){
+let imgLoadToken = 0;
+
+function viewImg(fullSrc, thumbSrc){
   const imgEl = document.getElementById('modal-img');
-  imgEl.removeAttribute('src');
-  imgEl.src = optImg(src, 1200);
+  const token = ++imgLoadToken;
+  const instantSrc = thumbSrc || fullSrc || fallbackImg;
+  const hdSrc = optImg(fullSrc || thumbSrc, 1080);
+
+  imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = fallbackImg; };
+  imgEl.src = instantSrc;
   openMod('img-modal');
+
+  if (hdSrc && hdSrc !== instantSrc && !hdSrc.startsWith('data:')) {
+    const preloader = new Image();
+    preloader.decoding = 'async';
+    preloader.onload = () => {
+      if (token !== imgLoadToken) return;
+      const modal = document.getElementById('img-modal');
+      if (modal && modal.classList.contains('open')) {
+        imgEl.src = hdSrc;
+      }
+    };
+    preloader.src = hdSrc;
+  }
 }
 
 function viewDetails(cardEl){
@@ -767,9 +794,10 @@ async function doTrack(){
       const step = parseInt(statusRaw.substring(1)) || 1;
       
       const lbl = type === 's' ? 'Singapore' : type === 'c' ? 'China' : 'Thailand';
-      const originFlag = type === 's' ? 'https://ik.imagekit.io/pbxb591q4z/FLAG/Singapore.png' 
-                       : type === 'c' ? 'https://ik.imagekit.io/pbxb591q4z/FLAG/China.jpg' 
-                       : 'https://ik.imagekit.io/pbxb591q4z/FLAG/thiland.png';
+      const originFlag = optImg(
+                         type === 's' ? 'https://ik.imagekit.io/pbxb591q4z/FLAG/Singapore.png'
+                       : type === 'c' ? 'https://ik.imagekit.io/pbxb591q4z/FLAG/China.jpg'
+                       : 'https://ik.imagekit.io/pbxb591q4z/FLAG/thiland.png', 80);
 
       const dot = (n) => {
         const cls = (n >= 4 && step >= 4) ? 'f' : (step === n) ? 'a' : (step > n) ? 'd' : '';
@@ -794,17 +822,17 @@ async function doTrack(){
             <div class="tl-lbl">${esc(lbl)}</div>
           </div>
           <div class="tl-col">
-            <img class="tl-flag" src="https://ik.imagekit.io/pbxb591q4z/FLAG/Watehouse%20logo.png" alt="Warehouse" loading="lazy">
+            <img class="tl-flag" src="https://ik.imagekit.io/pbxb591q4z/FLAG/Watehouse%20logo.png?tr=w-80,f-auto,q-80" alt="Warehouse" loading="lazy">
             <div class="tl-mid">${dot(2)}${line(2)}</div>
             <div class="tl-lbl">Warehouse</div>
           </div>
           <div class="tl-col">
-            <img class="tl-flag" src="https://ik.imagekit.io/pbxb591q4z/FLAG/MYANMAR.png" alt="Myanmar" loading="lazy">
+            <img class="tl-flag" src="https://ik.imagekit.io/pbxb591q4z/FLAG/MYANMAR.png?tr=w-80,f-auto,q-80" alt="Myanmar" loading="lazy">
             <div class="tl-mid">${dot(3)}${line(3)}</div>
             <div class="tl-lbl">Myanmar</div>
           </div>
           <div class="tl-col">
-            <img class="tl-flag" style="border-radius:5px" src="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg?updatedAt=1793415869598" alt="Gizmo" loading="lazy">
+            <img class="tl-flag" style="border-radius:5px" src="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg?updatedAt=1793415869598&tr=w-80,f-auto,q-80" alt="Gizmo" loading="lazy">
             <div class="tl-mid">${dot(4)}</div>
             <div class="tl-lbl">Gizmo</div>
           </div>

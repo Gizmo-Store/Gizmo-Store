@@ -329,10 +329,15 @@
     /* ── Modals ── */
     .modal {
       position:fixed; inset:0; z-index:2000; display:flex; align-items:flex-end; justify-content:center; padding:0;
-      background:rgba(0,0,0,0); visibility:hidden; pointer-events:none; transition:background var(--t);
+      background:rgba(0,0,0,0); visibility:hidden; pointer-events:none;
+      transition:background var(--t) ease, visibility 0s linear var(--t);
     }
     /* touch-action: none ကို ထည့်သွင်းခြင်းဖြင့် iOS ပွတ်ဆွဲမှု (Swipe) ကို တားမြစ်မည် */
-    .modal.open {visibility:visible; pointer-events:auto; background:rgba(0,0,0,.6); backdrop-filter:blur(12px); touch-action: none;}
+    .modal.open {
+      visibility:visible; pointer-events:auto; background:rgba(0,0,0,.68);
+      backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+      touch-action:none; transition:background var(--t) ease, visibility 0s linear 0s;
+    }
     @media(min-width:560px) {.modal {align-items:center; padding:20px}}
     
     .modal-card {
@@ -393,9 +398,10 @@
       align-items: center;
       justify-content: center;
       max-width: min(90vw, 680px);
-      transform: scale(.9);
+      transform: scale(.94);
       opacity: 0;
-      transition: transform .32s var(--ease), opacity .32s var(--ease);
+      will-change: transform, opacity;
+      transition: transform .26s var(--ease), opacity .22s ease;
     }
     #img-modal.open .img-modal-box {
       transform: scale(1);
@@ -407,6 +413,7 @@
       object-fit: contain;
       border-radius: var(--r-lg);
       box-shadow: var(--sh-lg);
+      background: var(--c-surf2);
     }
     .img-close-btn {
       position: absolute;

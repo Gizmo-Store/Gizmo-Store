@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gizmo-app-v9';
+const CACHE_NAME = 'gizmo-app-v10';
 const urlsToCache = [
   './',
   'index.html',
@@ -54,6 +54,6 @@ self.addEventListener('fetch', event => {
         }
         return networkResponse;
       })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }).then(r => r || (event.request.mode === 'navigate' ? caches.match('./') : undefined)))
   );
 });
