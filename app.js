@@ -256,7 +256,19 @@ function sortObjectKeys(obj) {
   }, {});
 }
 
-async function fetchProducts() {
+let isFetchingProducts = false;
+
+async function fetchProducts(isBackground = false) {
+  if (isFetchingProducts) return;
+  isFetchingProducts = true;
+  try {
+    await _runFetchProducts(isBackground);
+  } finally {
+    isFetchingProducts = false;
+  }
+}
+
+async function _runFetchProducts(isBackground = false) {
   const cache = localStorage.getItem('gz_cache_v6');
   let hasOldData = false;
   let cachedProductsStr = "";
@@ -287,11 +299,11 @@ async function fetchProducts() {
         
         if (Array.isArray(cachedData.sliders) && cachedData.sliders.length > 0) {
           cachedSlidersStr = JSON.stringify(sortObjectKeys(cachedData.sliders));
-          renderSliders(cachedData.sliders);
-        } else {
-          initSlider(); 
+          if (!isBackground) renderSliders(cachedData.sliders);
+        } else if (!isBackground) {
+          initSlider();
         }
-        renderInitialData(); 
+        if (!isBackground) renderInitialData(); 
         hasOldData = true;
 
         // ၃ မိနစ် မပြည့်သေးလျှင် Firebase ထံ လုံးဝ ထပ်မတောင်းတော့ဘဲ လုပ်ငန်းစဉ်ကို ရပ်တန့်မည်
@@ -809,15 +821,37 @@ window.addEventListener('touchstart', (e) => {
   }
 }, { passive: true });
 
+// 🌟 Home Screen App (PWA) ကို Background မှ ပြန်ဖွင့်တိုင်း Data အသစ်စစ်မည်
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    fetchProducts(true);
+  }
+});
+
 if ('serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let swRefreshing = false;
+
+  // Service Worker အသစ်ဝင်လာပါက PWA ကို အလိုလို Reload လုပ်ပေးမည်
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || swRefreshing) return;
+    swRefreshing = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').then(reg => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+        }
+      });
+
       reg.addEventListener('updatefound', () => {
         const newWorker = reg.installing;
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-             // Auto-reload အစား User ကို Refresh လုပ်ရန်သာ အသိပေးပါမည်
-             toast('New update available! Refresh the page to apply.', true);
+            toast('Updating to the latest version...', true);
           }
         });
       });
