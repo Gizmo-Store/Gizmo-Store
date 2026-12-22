@@ -121,7 +121,7 @@
       transition:color .2s, transform .2s, background .2s; width: 28px; height: 28px; 
       line-height: 24px; text-align: center; border-radius: 50%; z-index: 10; border:none; background:transparent;
     }
-    .hdr-search .x-btn:hover {color:var(--c-brand); background: var(--c-surf3);}
+    
 
     /* ── Main Slider ── */
     .main-slider {
@@ -299,7 +299,7 @@
     .ft-links {list-style:none}
     .ft-links li {margin-bottom:10px}
     .ft-links a {display:flex; align-items:center; gap:10px; color:var(--c-sub); font-size:13.5px; font-weight:500; text-decoration:none; transition:color .2s;}
-    .ft-links a:hover {color:var(--c-brand)}
+    
     .ft-icon {width:30px; height:30px; border-radius:7px; background:var(--c-surf2); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;}
 
     .soc-row {display:flex; gap:8px; margin-top:4px}
@@ -337,7 +337,7 @@
     
     .modal-card {
       background:var(--c-surface); border-radius:var(--r-xl) var(--r-xl) 0 0; width:100%; max-width:480px; max-height:90dvh;
-      overflow-y:auto; padding:28px 22px 40px; box-shadow:0 30px 80px rgba(0,0,0,.25); border:1px solid var(--c-border);
+      overflow-y:auto; padding:28px 22px calc(32px + env(safe-area-inset-bottom)); box-shadow:0 30px 80px rgba(0,0,0,.25); border:1px solid var(--c-border); touch-action:pan-y; -webkit-overflow-scrolling:touch;
       transform:translateY(40px); opacity:0; transition:transform .38s var(--ease), opacity .38s; position:relative; overscroll-behavior:contain;
     }
     @media(min-width:560px) {.modal-card {border-radius:var(--r-xl); padding:28px 26px 32px}}
@@ -381,33 +381,53 @@
     .p-ph {background:#16A34A; box-shadow:0 4px 14px rgba(22,163,74,.35)}
     .p-tg {background:#0088CC; box-shadow:0 4px 14px rgba(0,136,204,.35)}
 
-    /* ပုံမှန် Image Modal ပုံစံ (Zoom မပါ) */
-    #img-modal { align-items: center; padding: 20px; }
-    #img-modal img { max-width: min(90vw, 680px); max-height: 82vh; object-fit: contain; border-radius: var(--r-lg); box-shadow: var(--sh-lg); transform: scale(.88); opacity: 0; transition: transform .38s, opacity .38s; }
-    #img-modal.open img { transform: scale(1); opacity: 1; }
-
-    /* သီးသန့် Image Close Button */
+    /* ပုံမှန် Image Modal ပုံစံ (Safe Area & ပုံအနီးကပ် Close Button) */
+    #img-modal {
+      align-items: center;
+      justify-content: center;
+      padding: calc(56px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+    }
+    .img-modal-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: min(90vw, 680px);
+      transform: scale(.9);
+      opacity: 0;
+      transition: transform .32s var(--ease), opacity .32s var(--ease);
+    }
+    #img-modal.open .img-modal-box {
+      transform: scale(1);
+      opacity: 1;
+    }
+    #img-modal img {
+      max-width: 100%;
+      max-height: calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      object-fit: contain;
+      border-radius: var(--r-lg);
+      box-shadow: var(--sh-lg);
+    }
     .img-close-btn {
-      position: fixed !important; 
-      top: 16px !important; 
-      right: 16px !important; 
-      width: 36px !important; 
-      height: 36px !important; 
-      border-radius: 50% !important; 
-      border: 1.5px solid rgba(255, 255, 255, 0.6) !important;
-      background: rgba(0, 0, 0, 0.8) !important; 
-      color: #fff !important; 
-      font-size: 24px !important; 
-      display: flex !important; 
-      align-items: center !important; 
-      justify-content: center !important;
-      cursor: pointer !important; 
-      z-index: 9999 !important;
+      position: absolute;
+      top: -48px;
+      right: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 20, 28, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform .2s var(--ease), background .2s, border-color .2s;
+      z-index: 10;
     }
-    .img-close-btn:hover {
-      background: var(--c-brand) !important;
-      border-color: var(--c-brand) !important;
-    }
+    .img-close-btn:active { transform: scale(.92); }
 
     .det-price {font-size:21px; font-weight:800; color:var(--c-brand); margin:4px 0 14px}
     
@@ -484,7 +504,7 @@
     .tl-lbl {font-size:10px; font-weight:700; color:var(--c-sub); line-height:1.3}
 
     /* Toast */
-    #toast-area {position:fixed; top:70px; left:50%; transform:translateX(-50%); z-index:9999; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none}
+    #toast-area {position:fixed; top:calc(70px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:9999; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:max-content; max-width:calc(100vw - 32px);}
     .tp {
       background:var(--c-surface); color:var(--c-text); padding:10px 20px; border-radius:50px;
       font-size:13.5px; font-weight:600; box-shadow:var(--sh-md); border:1px solid var(--c-border);
@@ -511,4 +531,7 @@
   
   /* ယခု အသစ်ထည့်လိုက်သော Slider Arrow Hover */
   .slider-nav-btn:hover { background: var(--c-brand); transform: translateY(-50%) scale(1.1); }
+  .img-close-btn:hover { background: var(--c-brand); border-color: var(--c-brand); }
+  .hdr-search .x-btn:hover { color: var(--c-brand); background: var(--c-surf3); }
+  .ft-links a:hover { color: var(--c-brand); }
 }

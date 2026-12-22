@@ -14,6 +14,9 @@ let searchTimeout;
 // Cached DOM Elements for Performance
 let fabUpEl = null;
 
+const safeGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
 const esc = (t) => (t || '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
 function optImg(url, width = 500) {
@@ -145,12 +148,12 @@ function initSlider() {
     let endX = e.changedTouches[0].clientX;
     let diff = startX - endX;
     
-    if (diff > 40) { 
-      if(!isTransitioning) goToSlide(currentSlide + 1);
-    } else if (diff < -40) { 
-      if(!isTransitioning) goToSlide(currentSlide - 1);
+    if (diff > 40 && !isTransitioning) {
+      goToSlide(currentSlide + 1);
+    } else if (diff < -40 && !isTransitioning) {
+      goToSlide(currentSlide - 1);
     } else {
-      resetInterval(); 
+      resetInterval();
     }
   }, { signal });
 
@@ -226,7 +229,7 @@ function applyDark(on){
 function toggleDark(){
   const on = !document.body.classList.contains('dark');
   applyDark(on);
-  localStorage.setItem('gz_dark', on ? '1' : '0');
+  safeSet('gz_dark', on ? '1' : '0');
 }
 
 function toast(msg, ok=false){
@@ -269,19 +272,19 @@ async function fetchProducts(isBackground = false) {
 }
 
 async function _runFetchProducts(isBackground = false) {
-  const cache = localStorage.getItem('gz_cache_v6');
+  const cache = safeGet('gz_cache_v6');
   let hasOldData = false;
   let cachedProductsStr = "";
   let cachedSlidersStr = "";
 
-  const renderInitialData = () => {
+  const renderInitialData = (preserveLimit = false) => {
     const currentSearch = document.getElementById('searchBar').value.toLowerCase().trim();
     if (currentSearch) {
-      applyFilter(currentSearch, false);
+      applyFilter(currentSearch, false, preserveLimit);
     } else {
       const activeTab = document.querySelector('.chip.on');
       const brand = activeTab ? activeTab.id.replace('tab-', '') : 'all';
-      applyFilter(brand, true);
+      applyFilter(brand, true, preserveLimit);
     }
   };
 
@@ -379,7 +382,7 @@ async function _runFetchProducts(isBackground = false) {
         if (newSlidersStr !== cachedSlidersStr && newSliders.length > 0) {
           renderSliders(newSliders);
         }
-        renderInitialData(); 
+        renderInitialData(isBackground);
         
         // 🌟 Website ဖွင့်ထားရင်း နောက်ကွယ်ကနေ ပစ္စည်းသစ်ဝင်လာရင် အသိပေးမည့်စာသား
         if (hasOldData) {
@@ -407,25 +410,25 @@ async function _runFetchProducts(isBackground = false) {
   }
 }
 
+let sliderInitTimer = null;
+
 // 🌟 Slider များကို HTML ထဲသို့ ဖြည့်သွင်းပေးမည့် Function
 function renderSliders(slidersData) {
   const track = document.getElementById('sliderTrack');
   if (!track) return;
   
-  // 🌟 Timer များကို အရင်ရပ်ပစ်မည်
   clearInterval(globalSliderInterval);
+  clearTimeout(sliderInitTimer);
   
-  // 🌟 Track အတွင်းရှိ အရာအားလုံးကို အကြွင်းမဲ့ ရှင်းလင်းမည်
   while (track.firstChild) {
       track.removeChild(track.firstChild);
   }
-  // Track နေရာကို မူလအတိုင်း ပြန်ထားမည်
   track.style.transition = 'none';
   track.style.transform = 'translateX(0%)';
   
   slidersData.forEach((slide, index) => {
-    const desktopImg = slide.desktop ? esc(slide.desktop) : fallbackImg;
-    const mobileImg = slide.mobile ? esc(slide.mobile) : desktopImg;
+    const desktopImg = slide.desktop ? esc(optImg(slide.desktop, 1600)) : fallbackImg;
+    const mobileImg = slide.mobile ? esc(optImg(slide.mobile, 800)) : (slide.desktop ? esc(optImg(slide.desktop, 800)) : fallbackImg);
     
     const picture = document.createElement('picture');
     picture.className = 'slide';
@@ -436,8 +439,7 @@ function renderSliders(slidersData) {
     track.appendChild(picture);
   });
 
-  // အသစ်ထည့်ပြီးမှသာ ပြန်စမည်
-  setTimeout(() => {
+  sliderInitTimer = setTimeout(() => {
     initSlider();
   }, 50);
 }
@@ -455,7 +457,7 @@ function setTab(brand, el){
   applyFilter(brand, true);
 }
 
-function applyFilter(q, isBrand){
+function applyFilter(q, isBrand, preserveLimit = false){
   const safeQ = String(q || '').toLowerCase();
   const cleanQ = safeQ.replace(/\s+/g, ''); 
   
@@ -471,8 +473,8 @@ function applyFilter(q, isBrand){
     }
   });
   
-  displayLimit = PER_PAGE;
-  renderGrid(false); // Full render on filter change
+  if (!preserveLimit) displayLimit = PER_PAGE;
+  renderGrid(false);
 }
 
 // PERFORMANCE OPTIMIZATION: Incremental Append on loadMore
@@ -571,6 +573,21 @@ function onSearch(){
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+function resetHome(){
+  clearTimeout(searchTimeout);
+  const searchInput = document.getElementById('searchBar');
+  if (searchInput) searchInput.value = '';
+  const clearBtn = document.getElementById('clearBtn');
+  if (clearBtn) clearBtn.style.display = 'none';
+  const hero = document.getElementById('mainSlider');
+  if (hero) hero.style.display = 'block';
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  const allTab = document.getElementById('tab-all');
+  if (allTab) allTab.classList.add('on');
+  applyFilter('all', true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function clearSearch(){
   clearTimeout(searchTimeout);
   const searchInput = document.getElementById('searchBar');
@@ -616,7 +633,8 @@ function openMod(id) {
 
 function closeMod(id) {
   const el = document.getElementById(id);
-  if (el) el.classList.remove('open');
+  if (!el || !el.classList.contains('open')) return;
+  el.classList.remove('open');
   document.body.classList.remove('locked');
   if (history.state && history.state.modal === id) {
     history.back();
@@ -625,6 +643,14 @@ function closeMod(id) {
   if (id === 'track-modal') {
     const trackInput = document.getElementById('trackInp');
     if (trackInput) trackInput.value = '';
+  }
+  if (id === 'img-modal') {
+    setTimeout(() => {
+      if (!el.classList.contains('open')) {
+        const imgEl = document.getElementById('modal-img');
+        if (imgEl) imgEl.removeAttribute('src');
+      }
+    }, 320);
   }
 }
 
@@ -645,11 +671,8 @@ document.addEventListener('keydown', (e) => {
 
 function viewImg(src){
   const imgEl = document.getElementById('modal-img');
-  imgEl.src = src;
-  // မူလပုံစံအတိုင်း ပြန်ဖြစ်စေရန် inline style များကို ရှင်းလင်းခြင်း
-  imgEl.style.maxWidth = '';
-  imgEl.style.maxHeight = '';
-  imgEl.style.cursor = 'default';
+  imgEl.removeAttribute('src');
+  imgEl.src = optImg(src, 1200);
   openMod('img-modal');
 }
 
@@ -700,7 +723,14 @@ async function doTrack(){
 
   try {
     const API_URL = 'https://script.google.com/macros/s/AKfycbz659VRQoUdRfXIEg0denAkFZ-0bYjXIUl5Aoq7YFAXuhZXf4j7lr4Z1apDP8Bqckf_/exec';
-    const response = await fetch(`${API_URL}?phone=${clean}`);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    let response;
+    try {
+      response = await fetch(`${API_URL}?phone=${clean}`, { signal: controller.signal });
+    } finally {
+      clearTimeout(timeoutId);
+    }
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -793,7 +823,7 @@ async function doTrack(){
     }
 
   } catch (error) {
-    const msg = error.message.includes('Server') ? error.message : 'ချိတ်ဆက်မှု ပြတ်တောက်သွားပါသည်။ ခေတ္တစောင့်ပြီး ပြန်စမ်းကြည့်ပါ။';
+    const msg = error.name === 'AbortError' ? 'ဆာဗာတုံ့ပြန်မှု ကြာမြင့်နေပါသည်။ ခေတ္တစောင့်ပြီး ပြန်စမ်းကြည့်ပါ။' : error.message.includes('Server') ? error.message : 'ချိတ်ဆက်မှု ပြတ်တောက်သွားပါသည်။ ခေတ္တစောင့်ပြီး ပြန်စမ်းကြည့်ပါ။';
     toast(msg);
   } finally {
     trackBtn.innerText = originalText;
