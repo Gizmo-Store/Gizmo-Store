@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gizmo-app-v10';
+const CACHE_NAME = 'gizmo-app-v11';
 const urlsToCache = [
   './',
   'index.html',
@@ -8,30 +8,26 @@ const urlsToCache = [
 ];
 
 self.addEventListener('install', event => {
-  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(urlsToCache).catch(err => {
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(urlsToCache).catch(err => {
         console.warn('Cache addAll non-critical failure:', err);
-      });
-    })
+      })
+    )
   );
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    Promise.all([
-      self.clients.claim(),
-      caches.keys().then(cacheNames => {
-        return Promise.all(
-          cacheNames.map(cacheName => {
-            if (cacheName !== CACHE_NAME) {
-              return caches.delete(cacheName);
-            }
-          })
-        );
-      })
-    ])
+    caches.keys().then(cacheNames =>
+      Promise.all(
+        cacheNames.map(cacheName => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
+          }
+        })
+      )
+    )
   );
 });
 
@@ -50,10 +46,22 @@ self.addEventListener('fetch', event => {
       .then(networkResponse => {
         if (networkResponse && networkResponse.status === 200) {
           const resClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
+          event.waitUntil(
+            caches.open(CACHE_NAME)
+              .then(cache => cache.put(event.request, resClone))
+              .catch(() => {})
+          );
         }
         return networkResponse;
       })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }).then(r => r || (event.request.mode === 'navigate' ? caches.match('./') : undefined)))
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          const fallback = await caches.match('index.html') || await caches.match('./');
+          if (fallback) return fallback;
+        }
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      })
   );
 });

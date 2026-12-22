@@ -887,32 +887,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 if ('serviceWorker' in navigator) {
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let swRefreshing = false;
-
-  // Service Worker အသစ်ဝင်လာပါက PWA ကို အလိုလို Reload လုပ်ပေးမည်
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || swRefreshing) return;
-    swRefreshing = true;
-    window.location.reload();
-  });
-
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          reg.update().catch(() => {});
-        }
-      });
-
-      reg.addEventListener('updatefound', () => {
-        const newWorker = reg.installing;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            toast('Updating to the latest version...', true);
-          }
-        });
-      });
-    }).catch(err => console.log('SW registration failed:', err));
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .catch(err => console.log('SW registration failed:', err));
   });
 }
