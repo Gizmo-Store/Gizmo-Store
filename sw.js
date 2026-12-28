@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gizmo-app-v13';
+const CACHE_NAME = 'gizmo-app-v12';
 const urlsToCache = [
   './',
   'index.html',
