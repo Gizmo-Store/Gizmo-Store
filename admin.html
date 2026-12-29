@@ -337,15 +337,32 @@
     }
     @media (min-width: 700px) { .slider-grid { grid-template-columns: repeat(2, 1fr); } }
     .sl-card {
+      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-md);
       overflow: hidden;
       box-shadow: var(--sh);
     }
+    .sl-card.is-first { border-color: var(--brand); }
     .sl-card img { width: 100%; aspect-ratio: 16/7; object-fit: cover; background: var(--surf2); }
+    .sl-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15,20,28,.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 50px;
+      letter-spacing: .3px;
+      backdrop-filter: blur(4px);
+    }
+    .sl-card.is-first .sl-badge { background: var(--brand); }
     .sl-body { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .sl-body small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sl-body small { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sl-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     /* Modal */
     .modal {
@@ -684,6 +701,11 @@
         <label for="sMobile">Mobile Banner ImageKit URL (Optional)</label>
         <input id="sMobile" class="inp" type="url" placeholder="https://ik.imagekit.io/... (16:9 — blank uses Desktop)">
       </div>
+      <div class="field">
+        <label for="sOrder">Display Order (Optional)</label>
+        <input id="sOrder" class="inp" type="number" min="1" step="1" placeholder="1, 2, 3... (အလွတ် = နောက်ဆုံးမှာ ထည့်မည်)">
+        <div class="hint">ထည့်ပြီးနောက် ← / → ခလုတ်များဖြင့်လည်း စိတ်ကြိုက် ပြန်စီနိုင်ပါသည်။</div>
+      </div>
       <div class="modal-foot">
         <button type="button" class="btn" id="cancelSliderBtn">Cancel</button>
         <button type="submit" class="btn btn-primary" id="saveSliderBtn">Add Slider</button>
@@ -695,7 +717,7 @@
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
   import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-  import { getFirestore, collection, doc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+  import { getFirestore, collection, doc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCIGOmt8zpPatkBO4GRqXPBV6YJX8Yqu3I",
@@ -716,6 +738,7 @@
   let products = [];
   let sliders = [];
   let formImages = [];
+  let isReorderingSliders = false;
 
   const $ = (id) => document.getElementById(id);
   const esc = (t) => (t ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -754,7 +777,7 @@
     if (Array.isArray(item.images)) {
       item.images.forEach(push);
     } else if (typeof item.images === 'string' && item.images.trim()) {
-      item.images.split(/[,\n]+/).forEach(push);
+      splitUrlInput(item.images).forEach(push);
     }
     return list;
   }
@@ -770,21 +793,42 @@
     return clean || ('product-' + Date.now());
   }
 
+  function isValidHttpUrl(str) {
+    try {
+      const parsed = new URL(str);
+      return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && Boolean(parsed.hostname);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function splitUrlInput(raw) {
+    const lines = String(raw || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const parts = [];
+    lines.forEach(line => {
+      line.split(/,\s*(?=https?:\/\/)|,\s+/i).forEach(p => {
+        const c = p.trim().replace(/^,+|,+$/g, '');
+        if (c) parts.push(c);
+      });
+    });
+    return parts;
+  }
+
   function parseAndAddUrls(raw) {
-    const parts = String(raw || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    const parts = splitUrlInput(raw);
     let added = 0;
-    let invalid = 0;
+    const invalidUrls = [];
     parts.forEach(u => {
-      if (/^https?:\/\/\S+$/i.test(u)) {
+      if (isValidHttpUrl(u)) {
         if (!formImages.includes(u)) {
           formImages.push(u);
           added++;
         }
       } else {
-        invalid++;
+        invalidUrls.push(u);
       }
     });
-    return { added, invalid };
+    return { added, invalid: invalidUrls.length, invalidUrls };
   }
 
   async function bumpCatalogVersion() {
@@ -863,8 +907,10 @@
     btn.disabled = true;
     try {
       await bumpCatalogVersion();
-      await loadAllData();
-      toast('Website catalog version synced!');
+      const loaded = await loadAllData();
+      if (loaded) {
+        toast('Website catalog version synced!');
+      }
     } catch (e) {
       toast('Sync failed: Firestore Rules တွင် meta/catalog ရေးခွင့် စစ်ပေးပါ', false);
     } finally {
@@ -913,15 +959,22 @@
       sliders = [];
       sSnap.forEach(d => sliders.push({ ...d.data(), id: d.id }));
       sliders.sort((a, b) => {
+        const parseOrder = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v))) ? Number(v) : 99999;
+        const oA = parseOrder(a.order), oB = parseOrder(b.order);
+        if (oA !== oB) return oA - oB;
         const getT = (t) => t ? (t.seconds ? t.seconds * 1000 : new Date(t).getTime() || 0) : 0;
-        return getT(b.createdAt) - getT(a.createdAt);
+        const tA = getT(a.createdAt), tB = getT(b.createdAt);
+        if (tA !== tB) return tB - tA;
+        return String(a.id || '').localeCompare(String(b.id || ''));
       });
 
       renderStats();
       renderProducts();
       renderSliders();
+      return true;
     } catch (e) {
       toast('Error loading Firestore: ' + e.message, false);
+      return false;
     }
   }
 
@@ -970,7 +1023,7 @@
       const thumb = esc(optImg(imgs[0], 180));
       const stk = getStockVal(p);
       const stkCls = stk === null ? '' : (stk === 0 ? 'out' : (stk <= 5 ? 'low' : 'ok'));
-      const stkTxt = stk === null ? 'No Stock' : (stk === 0 ? 'Out: 0' : `Stock: ${stk}`);
+      const stkTxt = stk === null ? 'Not Set' : (stk === 0 ? 'Out: 0' : `Stock: ${stk}`);
       const catLbl = String(p.brand || '').toLowerCase() === 'home' ? 'Home' : 'Accessories';
       const specCount = (p.specs && typeof p.specs === 'object') ? Object.keys(p.specs).length : 0;
 
@@ -1030,7 +1083,8 @@
     } else if (act === 'stk-dec' || act === 'stk-inc') {
       const cur = getStockVal(item);
       const next = act === 'stk-inc' ? (cur === null ? 1 : cur + 1) : Math.max(0, (cur === null ? 0 : cur - 1));
-      btn.disabled = true;
+      const rowStkBtns = row ? Array.from(row.querySelectorAll('.stock-ctrl button')) : [btn];
+      rowStkBtns.forEach(b => { b.disabled = true; });
       try {
         await updateDoc(doc(db, 'products', item.id), { stock: next });
         item.stock = next;
@@ -1040,7 +1094,7 @@
       } catch (err) {
         toast('Stock update failed: ' + err.message, false);
       } finally {
-        btn.disabled = false;
+        rowStkBtns.forEach(b => { b.disabled = false; });
       }
     } else if (act === 'delete') {
       if (!window.confirm(`"${item.title}" ကို အပြီးဖျက်မှာ သေချာပါသလား?`)) return;
@@ -1136,13 +1190,15 @@
   $('addImgUrlBtn').addEventListener('click', () => {
     const raw = $('fImgUrlInput').value.trim();
     if (!raw) return;
-    const { added, invalid } = parseAndAddUrls(raw);
-    if (invalid > 0) {
-      toast('Image URL သည် https:// ဖြင့် စရပါမည်', false);
-    }
+    const { added, invalid, invalidUrls } = parseAndAddUrls(raw);
     if (added > 0) {
-      $('fImgUrlInput').value = '';
       renderFormImages();
+    }
+    if (invalid > 0) {
+      $('fImgUrlInput').value = invalidUrls.join(', ');
+      toast('Image URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
+    } else if (added > 0) {
+      $('fImgUrlInput').value = '';
     }
   });
 
@@ -1191,13 +1247,14 @@
     // Include any URL(s) still sitting in input box
     const pendingRaw = $('fImgUrlInput').value.trim();
     if (pendingRaw) {
-      const { invalid } = parseAndAddUrls(pendingRaw);
+      const { added, invalid, invalidUrls } = parseAndAddUrls(pendingRaw);
+      if (added > 0) renderFormImages();
       if (invalid > 0) {
+        $('fImgUrlInput').value = invalidUrls.join(', ');
         toast('Photo URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
         return;
       }
       $('fImgUrlInput').value = '';
-      renderFormImages();
     }
 
     const specs = {};
@@ -1243,9 +1300,12 @@
         await updateDoc(doc(db, 'products', editId), payload);
         msg = 'Product updated!';
       } else {
-        let docId = slugifyId($('fDocId').value.trim() || title);
-        if (products.some(p => p.id === docId)) {
-          docId = `${docId}-${Date.now().toString().slice(-4)}`;
+        const baseDocId = slugifyId($('fDocId').value.trim() || title);
+        let docId = baseDocId;
+        let suffix = 1;
+        while (products.some(p => p.id === docId)) {
+          docId = `${baseDocId}-${Date.now().toString().slice(-4)}${suffix > 1 ? '-' + suffix : ''}`;
+          suffix++;
         }
         payload.createdAt = serverTimestamp();
         await setDoc(doc(db, 'products', docId), payload);
@@ -1269,30 +1329,79 @@
       wrap.innerHTML = '<div class="empty-box" style="grid-column:1/-1;">No promo sliders yet.</div>';
       return;
     }
-    wrap.innerHTML = sliders.map(s => `
-      <div class="sl-card" data-id="${esc(s.id)}">
-        <img src="${esc(optImg(s.desktop || s.mobile, 800))}" alt="Slider" onerror="this.onerror=null;this.src='${fallbackImg}';">
+    wrap.innerHTML = sliders.map((s, idx) => `
+      <div class="sl-card ${idx === 0 ? 'is-first' : ''}" data-id="${esc(s.id)}">
+        <span class="sl-badge">#${idx + 1}${idx === 0 ? ' · FIRST' : ''}</span>
+        <img src="${esc(optImg(s.desktop || s.mobile, 800))}" alt="Slider ${idx + 1}" onerror="this.onerror=null;this.src='${fallbackImg}';">
         <div class="sl-body">
-          <small>${esc(s.desktop || s.mobile || s.id)}</small>
-          <button type="button" class="btn btn-sm btn-danger" data-sact="del">🗑️ Delete</button>
+          <small title="${esc(s.desktop || s.mobile || s.id)}">${esc(s.desktop || s.mobile || s.id)}</small>
+          <div class="sl-actions">
+            <button type="button" class="btn btn-sm" data-sact="left" ${idx === 0 ? 'disabled' : ''} title="Move Earlier" aria-label="Move slider earlier">←</button>
+            <button type="button" class="btn btn-sm" data-sact="right" ${idx === sliders.length - 1 ? 'disabled' : ''} title="Move Later" aria-label="Move slider later">→</button>
+            <button type="button" class="btn btn-sm btn-danger" data-sact="del" title="Delete Slider" aria-label="Delete slider">🗑️</button>
+          </div>
         </div>
       </div>`).join('');
   }
 
   $('sliderList').addEventListener('click', async (e) => {
-    const btn = e.target.closest('button[data-sact="del"]');
-    if (!btn) return;
-    const id = btn.closest('.sl-card').dataset.id;
-    if (!window.confirm('ဒီ Promo Slider ကို ဖျက်မှာ သေချာပါသလား?')) return;
-    btn.disabled = true;
-    try {
-      await deleteDoc(doc(db, 'sliders', id));
-      sliders = sliders.filter(s => s.id !== id);
-      renderSliders();
-      await syncAndNotify('Slider deleted');
-    } catch (err) {
-      toast('Delete failed: ' + err.message, false);
-      btn.disabled = false;
+    const btn = e.target.closest('button[data-sact]');
+    if (!btn || btn.disabled) return;
+    const card = btn.closest('.sl-card');
+    const id = card ? card.dataset.id : '';
+    const act = btn.dataset.sact;
+    const idx = sliders.findIndex(s => s.id === id);
+    if (idx === -1) return;
+
+    if (act === 'left' || act === 'right') {
+      if (isReorderingSliders) return;
+      const targetIdx = act === 'left' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= sliders.length) return;
+
+      isReorderingSliders = true;
+      const allBtns = Array.from($('sliderList').querySelectorAll('button[data-sact]'));
+      allBtns.forEach(b => { b.disabled = true; });
+
+      const nextSliders = sliders.slice();
+      [nextSliders[idx], nextSliders[targetIdx]] = [nextSliders[targetIdx], nextSliders[idx]];
+
+      try {
+        const batch = writeBatch(db);
+        let changed = 0;
+        nextSliders.forEach((s, i) => {
+          const newOrder = i + 1;
+          if (Number(s.order) !== newOrder || s.order === undefined || s.order === null || s.order === '') {
+            batch.update(doc(db, 'sliders', s.id), { order: newOrder });
+            changed++;
+          }
+        });
+        if (changed > 0) await batch.commit();
+
+        sliders = nextSliders.map((s, i) => ({ ...s, order: i + 1 }));
+        renderSliders();
+        await syncAndNotify(`Slider moved to #${targetIdx + 1}`);
+      } catch (err) {
+        toast('Reorder failed: ' + err.message, false);
+        renderSliders();
+      } finally {
+        isReorderingSliders = false;
+      }
+      return;
+    }
+
+    if (act === 'del') {
+      if (isReorderingSliders) return;
+      if (!window.confirm('ဒီ Promo Slider ကို ဖျက်မှာ သေချာပါသလား?')) return;
+      btn.disabled = true;
+      try {
+        await deleteDoc(doc(db, 'sliders', id));
+        sliders = sliders.filter(s => s.id !== id);
+        renderSliders();
+        await syncAndNotify('Slider deleted');
+      } catch (err) {
+        toast('Delete failed: ' + err.message, false);
+        btn.disabled = false;
+      }
     }
   });
 
@@ -1308,13 +1417,40 @@
   $('sliderForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const desktop = $('sDesktop').value.trim();
-    const mobile = $('sMobile').value.trim() || desktop;
-    if (!desktop) return;
+    const mobileRaw = $('sMobile').value.trim();
+    if (!isValidHttpUrl(desktop)) {
+      toast('Desktop Banner URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
+      return;
+    }
+    if (mobileRaw && !isValidHttpUrl(mobileRaw)) {
+      toast('Mobile Banner URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
+      return;
+    }
+    const mobile = mobileRaw || desktop;
+    const orderRaw = $('sOrder').value.trim();
+    const hasCustomOrder = orderRaw !== '' && Number.isFinite(Number(orderRaw)) && Number(orderRaw) >= 1;
+
     const btn = $('saveSliderBtn');
     btn.disabled = true;
     btn.textContent = 'Saving...';
     try {
-      await addDoc(collection(db, 'sliders'), { desktop, mobile, createdAt: serverTimestamp() });
+      const batch = writeBatch(db);
+      let maxOrder = 0;
+
+      sliders.forEach((s, i) => {
+        const hasValidOrder = s.order !== undefined && s.order !== null && s.order !== '' && Number.isFinite(Number(s.order));
+        const ord = hasValidOrder ? Number(s.order) : (i + 1);
+        if (!hasValidOrder) {
+          batch.update(doc(db, 'sliders', s.id), { order: ord });
+        }
+        if (ord > maxOrder) maxOrder = ord;
+      });
+
+      const newOrder = hasCustomOrder ? Math.floor(Number(orderRaw)) : (maxOrder + 1);
+      const newRef = doc(collection(db, 'sliders'));
+      batch.set(newRef, { desktop, mobile, order: newOrder, createdAt: serverTimestamp() });
+      await batch.commit();
+
       closeSliderModal();
       await loadAllData();
       await syncAndNotify('Slider added!');

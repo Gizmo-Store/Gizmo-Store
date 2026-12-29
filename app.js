@@ -564,11 +564,16 @@ async function _runFetchProducts(isBackground = false) {
 
     const sliderSnapshot = await getDocs(collection(db, "sliders"));
     const newSliders = [];
-    sliderSnapshot.forEach((d) => { newSliders.push(d.data()); });
+    sliderSnapshot.forEach((d) => { newSliders.push({ ...d.data(), id: d.id }); });
 
     newSliders.sort((a, b) => {
+      const parseOrder = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v))) ? Number(v) : 99999;
+      const oA = parseOrder(a.order), oB = parseOrder(b.order);
+      if (oA !== oB) return oA - oB;
       const getTime = (t) => t ? (t.seconds ? t.seconds * 1000 : new Date(t).getTime() || 0) : 0;
-      return getTime(b.createdAt) - getTime(a.createdAt);
+      const tA = getTime(a.createdAt), tB = getTime(b.createdAt);
+      if (tA !== tB) return tB - tA;
+      return String(a.id || '').localeCompare(String(b.id || ''));
     });
 
     hasLoadedOnce = true;
