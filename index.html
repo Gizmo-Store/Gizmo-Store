@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="description" content="Gizmo Store Myanmar - Premium Tech, Gadgets and Accessories">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" id="theme-color-meta" content="#ffffff">
   <meta property="og:title" content="Gizmo Myanmar">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Gizmo%20Png%20logo.png">
@@ -45,9 +44,10 @@
 <body>
 <script>
   try {
-    if (localStorage.getItem('gz_dark') === '1' || (!localStorage.getItem('gz_dark') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.body.classList.add('dark');
-    }
+    const isDarkInit = localStorage.getItem('gz_dark') === '1' || (!localStorage.getItem('gz_dark') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (isDarkInit) document.body.classList.add('dark');
+    const tcMeta = document.getElementById('theme-color-meta');
+    if (tcMeta) tcMeta.setAttribute('content', isDarkInit ? '#0C0F14' : '#FFFFFF');
   } catch (e) {}
 </script>
 
@@ -98,9 +98,9 @@
 
       <div class="filter-wrap">
         <div class="chip-grid" role="tablist" aria-label="Filter products">
-          <div id="tab-all" class="chip on" role="tab" tabindex="0" onclick="setTab('all',this)" onkeydown="if(event.key==='Enter')setTab('all',this)">All</div>
-          <div id="tab-accessories" class="chip" role="tab" tabindex="0" onclick="setTab('accessories',this)" onkeydown="if(event.key==='Enter')setTab('accessories',this)">Accessories &amp; Gadgets</div>
-          <div id="tab-home" class="chip" role="tab" tabindex="0" onclick="setTab('home',this)" onkeydown="if(event.key==='Enter')setTab('home',this)">Home Appliances</div>
+          <button type="button" id="tab-all" class="chip on" role="tab" aria-selected="true" onclick="setTab('all',this)">All</button>
+          <button type="button" id="tab-accessories" class="chip" role="tab" aria-selected="false" onclick="setTab('accessories',this)">Accessories &amp; Gadgets</button>
+          <button type="button" id="tab-home" class="chip" role="tab" aria-selected="false" onclick="setTab('home',this)">Home Appliances</button>
         </div>
       </div>
     </div>
@@ -291,11 +291,11 @@
   <button type="button" class="fab fab-msg" onclick="openContact('')" aria-label="Message Us">💬</button>
 </div>
 
-<div id="about-modal" class="modal" onclick="closeMod('about-modal')">
+<div id="about-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" onclick="closeMod('about-modal')">
   <div class="modal-card modal-wide" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('about-modal')" aria-label="Close">&times;</button>
-    <div class="modal-title">Our Story</div>
+    <div class="modal-title" id="about-modal-title">Our Story</div>
     <div class="modal-divider"></div>
 
     <div class="det-scroll-area" style="margin-bottom: 16px;">
@@ -331,7 +331,7 @@
   </div>
 </div>
 
-<div id="contact-modal" class="modal" onclick="closeMod('contact-modal')">
+<div id="contact-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" onclick="closeMod('contact-modal')">
   <div class="modal-card" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('contact-modal')" aria-label="Close">&times;</button>
@@ -353,22 +353,22 @@
   </div>
 </div>
 
-<div id="track-modal" class="modal" onclick="closeMod('track-modal')">
+<div id="track-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="track-modal-title" onclick="closeMod('track-modal')">
   <div class="modal-card" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('track-modal')" aria-label="Close">&times;</button>
-    <div class="modal-title">📦 Track Your Order</div>
+    <div class="modal-title" id="track-modal-title">📦 Track Your Order</div>
     <div class="modal-desc">သင့်ရဲ့ Phone Number ထည့်ပြီး ပါဆယ် အခြေအနေ စစ်ဆေးပါ</div>
     <input class="inp" id="trackInp" type="tel" placeholder="09xxxxxxxxx" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter')doTrack()">
     <button type="button" class="btn-primary" style="width: 100%;" onclick="doTrack()">Track Shipment</button>
   </div>
 </div>
 
-<div id="result-modal" class="modal" onclick="closeMod('result-modal')">
+<div id="result-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="result-modal-title" onclick="closeMod('result-modal')">
   <div class="modal-card modal-wide" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('result-modal')" aria-label="Close">&times;</button>
-    <div class="modal-title">Shipment Status</div>
+    <div class="modal-title" id="result-modal-title">Shipment Status</div>
     <div class="modal-divider"></div>
     <div class="cust-chip">
       <span>👤 <strong id="res-name"></strong></span>

@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;family=Padauk:wght@400;700&amp;display=swap" rel="stylesheet">
   <style>
     :root {
+      color-scheme: light;
       --brand: #B91C1C;
       --brand-2: #991B1B;
       --bg: #F3F4F6;
@@ -29,6 +30,7 @@
       --ease: cubic-bezier(.16,1,.3,1);
     }
     body.dark {
+      color-scheme: dark;
       --bg: #0C0F14;
       --surface: #161B24;
       --surf2: #1E2536;
@@ -48,9 +50,11 @@
       font-family: 'DM Sans', 'Padauk', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
+      min-height: 100vh;
       min-height: 100dvh;
       line-height: 1.5;
     }
+    body.locked { overflow: hidden; }
     button, input, select, textarea { font: inherit; color: inherit; }
     img { display: block; max-width: 100%; }
 
@@ -85,6 +89,7 @@
 
     /* Login */
     .login-wrap {
+      min-height: 100vh;
       min-height: 100dvh;
       display: flex;
       align-items: center;
@@ -236,7 +241,7 @@
       border: 1.5px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 14px;
+      font-size: 16px;
       outline: none;
       transition: border-color .2s;
     }
@@ -358,6 +363,7 @@
       border-radius: 50px;
       letter-spacing: .3px;
       backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
     }
     .sl-card.is-first .sl-badge { background: var(--brand); }
     .sl-body { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -383,8 +389,11 @@
     .modal-box {
       width: 100%;
       max-width: 680px;
+      max-height: 92vh;
       max-height: 92dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-lg);
@@ -739,6 +748,15 @@
   let sliders = [];
   let formImages = [];
   let isReorderingSliders = false;
+  let lastAdminModalFocus = null;
+
+  function restoreAdminFocus() {
+    const el = lastAdminModalFocus;
+    lastAdminModalFocus = null;
+    if (el && typeof el.focus === 'function' && document.contains(el)) {
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    }
+  }
 
   const $ = (id) => document.getElementById(id);
   const esc = (t) => (t ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -793,10 +811,10 @@
     return clean || ('product-' + Date.now());
   }
 
-  function isValidHttpUrl(str) {
+  function isValidHttpsUrl(str) {
     try {
       const parsed = new URL(str);
-      return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && Boolean(parsed.hostname);
+      return parsed.protocol === 'https:' && Boolean(parsed.hostname);
     } catch (e) {
       return false;
     }
@@ -817,18 +835,21 @@
   function parseAndAddUrls(raw) {
     const parts = splitUrlInput(raw);
     let added = 0;
+    let duplicates = 0;
     const invalidUrls = [];
     parts.forEach(u => {
-      if (isValidHttpUrl(u)) {
+      if (isValidHttpsUrl(u)) {
         if (!formImages.includes(u)) {
           formImages.push(u);
           added++;
+        } else {
+          duplicates++;
         }
       } else {
         invalidUrls.push(u);
       }
     });
-    return { added, invalid: invalidUrls.length, invalidUrls };
+    return { added, duplicates, invalid: invalidUrls.length, invalidUrls };
   }
 
   async function bumpCatalogVersion() {
@@ -842,6 +863,26 @@
     } catch (err) {
       console.error('meta/catalog sync failed:', err);
       toast(`${successMsg} — သို့သော် meta/catalog sync မဖြစ်ပါ (Firestore Rules စစ်ပေးပါ)`, false);
+    }
+  }
+
+  async function finishMutation(successMsg) {
+    let synced = true;
+    try {
+      await bumpCatalogVersion();
+    } catch (err) {
+      console.error('meta/catalog sync failed:', err);
+      synced = false;
+    }
+    const loaded = await loadAllData(true);
+    if (synced && loaded) {
+      toast(successMsg, true);
+    } else if (!synced && loaded) {
+      toast(`${successMsg} — သို့သော် meta/catalog sync မဖြစ်ပါ (Firestore Rules စစ်ပေးပါ)`, false);
+    } else if (synced && !loaded) {
+      toast(`${successMsg} — သို့သော် စာရင်းပြန်ဖတ်မရပါ (စာမျက်နှာ Refresh လုပ်ပေးပါ)`, false);
+    } else {
+      toast(`${successMsg} — သို့သော် sync နှင့် စာရင်းပြန်ဖတ်ခြင်း မအောင်မြင်ပါ`, false);
     }
   }
 
@@ -937,7 +978,7 @@
   });
 
   // ── Load Data ──
-  async function loadAllData() {
+  async function loadAllData(silent = false) {
     try {
       const [pSnap, sSnap] = await Promise.all([
         getDocs(collection(db, 'products')),
@@ -973,7 +1014,8 @@
       renderSliders();
       return true;
     } catch (e) {
-      toast('Error loading Firestore: ' + e.message, false);
+      if (!silent) toast('Error loading Firestore: ' + e.message, false);
+      else console.error('Error loading Firestore:', e);
       return false;
     }
   }
@@ -1143,11 +1185,16 @@
     }
 
     renderFormImages();
+    lastAdminModalFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     $('prodModal').classList.add('open');
+    document.body.classList.add('locked');
+    setTimeout(() => { if ($('prodModal').classList.contains('open')) $('fTitle').focus(); }, 60);
   }
 
   function closeProdModal() {
     $('prodModal').classList.remove('open');
+    if (!$('sliderModal').classList.contains('open')) document.body.classList.remove('locked');
+    restoreAdminFocus();
   }
 
   $('addProdBtn').addEventListener('click', () => openProdModal(null));
@@ -1190,7 +1237,7 @@
   $('addImgUrlBtn').addEventListener('click', () => {
     const raw = $('fImgUrlInput').value.trim();
     if (!raw) return;
-    const { added, invalid, invalidUrls } = parseAndAddUrls(raw);
+    const { added, duplicates, invalid, invalidUrls } = parseAndAddUrls(raw);
     if (added > 0) {
       renderFormImages();
     }
@@ -1199,6 +1246,9 @@
       toast('Image URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
     } else if (added > 0) {
       $('fImgUrlInput').value = '';
+    } else if (duplicates > 0) {
+      $('fImgUrlInput').value = '';
+      toast('ဒီပုံ URL ကို ထည့်ပြီးသား ဖြစ်ပါသည်', false);
     }
   });
 
@@ -1312,8 +1362,7 @@
         msg = 'New product added!';
       }
       closeProdModal();
-      await loadAllData();
-      await syncAndNotify(msg);
+      await finishMutation(msg);
     } catch (err) {
       toast('Save failed: ' + err.message, false);
     } finally {
@@ -1405,10 +1454,17 @@
     }
   });
 
-  function closeSliderModal() { $('sliderModal').classList.remove('open'); }
+  function closeSliderModal() {
+    $('sliderModal').classList.remove('open');
+    if (!$('prodModal').classList.contains('open')) document.body.classList.remove('locked');
+    restoreAdminFocus();
+  }
   $('addSliderBtn').addEventListener('click', () => {
     $('sliderForm').reset();
+    lastAdminModalFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     $('sliderModal').classList.add('open');
+    document.body.classList.add('locked');
+    setTimeout(() => { if ($('sliderModal').classList.contains('open')) $('sDesktop').focus(); }, 60);
   });
   $('closeSliderModal').addEventListener('click', closeSliderModal);
   $('cancelSliderBtn').addEventListener('click', closeSliderModal);
@@ -1418,42 +1474,43 @@
     e.preventDefault();
     const desktop = $('sDesktop').value.trim();
     const mobileRaw = $('sMobile').value.trim();
-    if (!isValidHttpUrl(desktop)) {
+    if (!isValidHttpsUrl(desktop)) {
       toast('Desktop Banner URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
       return;
     }
-    if (mobileRaw && !isValidHttpUrl(mobileRaw)) {
+    if (mobileRaw && !isValidHttpsUrl(mobileRaw)) {
       toast('Mobile Banner URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
       return;
     }
     const mobile = mobileRaw || desktop;
     const orderRaw = $('sOrder').value.trim();
     const hasCustomOrder = orderRaw !== '' && Number.isFinite(Number(orderRaw)) && Number(orderRaw) >= 1;
+    const insertIdx = hasCustomOrder
+      ? Math.min(Math.max(1, Math.floor(Number(orderRaw))), sliders.length + 1) - 1
+      : sliders.length;
 
     const btn = $('saveSliderBtn');
     btn.disabled = true;
     btn.textContent = 'Saving...';
     try {
       const batch = writeBatch(db);
-      let maxOrder = 0;
+      const newRef = doc(collection(db, 'sliders'));
+      const planned = sliders.slice();
+      planned.splice(insertIdx, 0, { __isNew: true, id: newRef.id });
 
-      sliders.forEach((s, i) => {
-        const hasValidOrder = s.order !== undefined && s.order !== null && s.order !== '' && Number.isFinite(Number(s.order));
-        const ord = hasValidOrder ? Number(s.order) : (i + 1);
-        if (!hasValidOrder) {
-          batch.update(doc(db, 'sliders', s.id), { order: ord });
+      planned.forEach((s, i) => {
+        const targetOrder = i + 1;
+        if (s.__isNew) {
+          batch.set(newRef, { desktop, mobile, order: targetOrder, createdAt: serverTimestamp() });
+        } else if (Number(s.order) !== targetOrder || s.order === undefined || s.order === null || s.order === '') {
+          batch.update(doc(db, 'sliders', s.id), { order: targetOrder });
         }
-        if (ord > maxOrder) maxOrder = ord;
       });
 
-      const newOrder = hasCustomOrder ? Math.floor(Number(orderRaw)) : (maxOrder + 1);
-      const newRef = doc(collection(db, 'sliders'));
-      batch.set(newRef, { desktop, mobile, order: newOrder, createdAt: serverTimestamp() });
       await batch.commit();
 
       closeSliderModal();
-      await loadAllData();
-      await syncAndNotify('Slider added!');
+      await finishMutation(`Slider added at #${insertIdx + 1}!`);
     } catch (err) {
       toast('Failed: ' + err.message, false);
     } finally {

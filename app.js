@@ -50,6 +50,18 @@ function getCategoryLabel(brand) {
   return b.replace(/\b\w/g, ch => ch.toUpperCase());
 }
 
+function splitUrlInput(raw) {
+  const lines = String(raw || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const parts = [];
+  lines.forEach(line => {
+    line.split(/,\s*(?=https?:\/\/)|,\s+/i).forEach(p => {
+      const c = p.trim().replace(/^,+|,+$/g, '');
+      if (c) parts.push(c);
+    });
+  });
+  return parts;
+}
+
 // Product multi-image helper (backward compatible with single `img`)
 function getProductImages(item) {
   if (!item || typeof item !== 'object') return [fallbackImg];
@@ -68,7 +80,7 @@ function getProductImages(item) {
   if (Array.isArray(item.images)) {
     item.images.forEach(pushUrl);
   } else if (typeof item.images === 'string' && item.images.trim()) {
-    item.images.split(/[,\n]+/).forEach(pushUrl);
+    splitUrlInput(item.images).forEach(pushUrl);
   }
 
   return list.length > 0 ? list : [fallbackImg];
@@ -183,28 +195,28 @@ function initSlider() {
   track.style.transform = `translateX(-${currentSlide * 100}%)`;
 
   for (let i = 0; i < totalOriginalSlides; i++) {
-    const dot = document.createElement('div');
+    const dot = document.createElement('button');
+    dot.type = 'button';
     dot.classList.add('dot');
-    dot.setAttribute('tabindex', '0');
-    dot.setAttribute('role', 'button');
     dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+    dot.setAttribute('aria-current', i === 0 ? 'true' : 'false');
     if (i === 0) dot.classList.add('active');
 
     dot.addEventListener('click', () => { if (!isTransitioning) goToSlide(i + 1); });
-    dot.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !isTransitioning) goToSlide(i + 1);
-    });
 
     dotsContainer.appendChild(dot);
   }
   const dots = document.querySelectorAll('.slider-dots .dot');
 
   function updateDots() {
-    dots.forEach(d => d.classList.remove('active'));
     let activeIndex = currentSlide - 1;
     if (currentSlide === 0) activeIndex = totalOriginalSlides - 1;
     if (currentSlide === totalOriginalSlides + 1) activeIndex = 0;
-    if (dots[activeIndex]) dots[activeIndex].classList.add('active');
+    dots.forEach((d, idx) => {
+      const isAct = idx === activeIndex;
+      d.classList.toggle('active', isAct);
+      d.setAttribute('aria-current', isAct ? 'true' : 'false');
+    });
   }
 
   function goToSlide(index) {
@@ -238,18 +250,35 @@ function initSlider() {
   }
 
   let startX = 0;
+  let startY = 0;
+  let isMultiTouch = false;
   track.addEventListener('touchstart', (e) => {
+    if (!e.touches) return;
+    if (e.touches.length > 1) {
+      isMultiTouch = true;
+      return;
+    }
+    isMultiTouch = false;
     startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
     clearInterval(globalSliderInterval);
   }, { passive: true, signal });
 
+  track.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) isMultiTouch = true;
+  }, { passive: true, signal });
+
   track.addEventListener('touchend', (e) => {
-    const endX = e.changedTouches[0].clientX;
-    const diff = startX - endX;
-    if (diff > 40 && !isTransitioning) {
-      goToSlide(currentSlide + 1);
-    } else if (diff < -40 && !isTransitioning) {
-      goToSlide(currentSlide - 1);
+    if (isMultiTouch || !e.changedTouches || !e.changedTouches.length) {
+      isMultiTouch = false;
+      resetInterval();
+      return;
+    }
+    const diffX = startX - e.changedTouches[0].clientX;
+    const diffY = startY - e.changedTouches[0].clientY;
+    if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY) * 1.2 && !isTransitioning) {
+      if (diffX > 0) goToSlide(currentSlide + 1);
+      else goToSlide(currentSlide - 1);
     } else {
       resetInterval();
     }
@@ -394,6 +423,8 @@ function applyDark(on) {
   document.body.classList.toggle('dark', on);
   const ft = document.getElementById('fabTheme');
   if (ft) ft.textContent = on ? '☀️' : '🌙';
+  const tcMeta = document.getElementById('theme-color-meta');
+  if (tcMeta) tcMeta.setAttribute('content', on ? '#0C0F14' : '#FFFFFF');
 }
 
 function toggleDark() {
@@ -745,14 +776,20 @@ function createProductCard(item, loadMode = 'lazy') {
   return el;
 }
 
+function syncActiveChip(targetEl) {
+  document.querySelectorAll('.chip').forEach(c => {
+    const isSelected = Boolean(targetEl && c === targetEl);
+    c.classList.toggle('on', isSelected);
+    c.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+  });
+}
+
 function setTab(brand, el) {
   document.getElementById('searchBar').value = '';
   document.getElementById('clearBtn').style.display = 'none';
 
   syncHeroVisibility(true);
-
-  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
-  if (el) el.classList.add('on');
+  syncActiveChip(el);
 
   applyFilter(brand, true);
 }
@@ -832,7 +869,7 @@ function onSearch() {
   }
 
   syncHeroVisibility(false);
-  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  syncActiveChip(null);
 
   applyFilter(q, false);
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -845,9 +882,7 @@ function resetHome() {
   const clearBtn = document.getElementById('clearBtn');
   if (clearBtn) clearBtn.style.display = 'none';
   syncHeroVisibility(true);
-  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
-  const allTab = document.getElementById('tab-all');
-  if (allTab) allTab.classList.add('on');
+  syncActiveChip(document.getElementById('tab-all'));
   applyFilter('all', true);
 
   if (activeProductId) {
@@ -871,9 +906,7 @@ function clearSearch() {
     const brand = activeTab.id.replace('tab-', '');
     applyFilter(brand, true);
   } else {
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
-    const allTab = document.getElementById('tab-all');
-    if (allTab) allTab.classList.add('on');
+    syncActiveChip(document.getElementById('tab-all'));
     applyFilter('all', true);
   }
 }
@@ -1311,23 +1344,40 @@ function openCurrentContact() {
 /* ──────────────────────────────────────────────
    Modals & Gallery Lightbox
 ────────────────────────────────────────────── */
+let lastModalTriggerEl = null;
+
+function restoreModalFocus() {
+  const target = lastModalTriggerEl;
+  lastModalTriggerEl = null;
+  if (target && typeof target.focus === 'function' && document.contains(target)) {
+    try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+  }
+}
+
 function openMod(id) {
   const currentlyOpen = document.querySelector('.modal.open');
   if (currentlyOpen) {
     currentlyOpen.classList.remove('open');
     history.replaceState({ modal: id, prevState: history.state ? history.state.prevState : null }, '', window.location.href);
   } else {
+    lastModalTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     history.pushState({ modal: id, prevState: history.state }, '', window.location.href);
   }
-  document.getElementById(id).classList.add('open');
+  const modalEl = document.getElementById(id);
+  modalEl.classList.add('open');
   document.body.classList.add('locked');
 
-  if (id === 'track-modal') {
-    setTimeout(() => {
+  setTimeout(() => {
+    if (!modalEl.classList.contains('open')) return;
+    if (id === 'track-modal') {
       const trackInp = document.getElementById('trackInp');
-      if (trackInp) trackInp.focus();
-    }, 100);
-  }
+      if (trackInp) { trackInp.focus(); return; }
+    }
+    const focusTarget = modalEl.querySelector('.modal-x, .img-close-btn, button, input, a[href]');
+    if (focusTarget && typeof focusTarget.focus === 'function') {
+      try { focusTarget.focus({ preventScroll: true }); } catch (e) { focusTarget.focus(); }
+    }
+  }, 80);
 }
 
 function closeMod(id) {
@@ -1339,6 +1389,7 @@ function closeMod(id) {
     history.back();
   }
   cleanupModalSideEffects(id);
+  restoreModalFocus();
 }
 
 function cleanupModalSideEffects(id) {
@@ -1370,6 +1421,7 @@ window.addEventListener('popstate', () => {
       cleanupModalSideEffects(m.id);
     });
     document.body.classList.remove('locked');
+    restoreModalFocus();
     return;
   }
   syncRouteFromHash(false);
