@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gizmo-app-v12';
+const CACHE_NAME = 'gizmo-app-v18';
 const urlsToCache = [
   './',
   'index.html',
@@ -22,7 +22,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(cacheNames =>
       Promise.all(
         cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
+          if (cacheName.startsWith('gizmo-app-') && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
@@ -37,7 +37,7 @@ self.addEventListener('fetch', event => {
   }
 
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) {
+  if (url.origin !== self.location.origin || /\/admin(\.html|\/)?$/i.test(url.pathname)) {
     return;
   }
 
