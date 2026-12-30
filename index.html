@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="description" content="Gizmo Store Myanmar - Premium Tech, Gadgets and Accessories">
-  <meta name="theme-color" id="theme-color-meta" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Gizmo Myanmar">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Gizmo%20Png%20logo.png">
-  <meta property="og:description" content="Premium Tech &amp; Gadgets Store in Myanmar">
+  <meta property="og:description" content="Premium Tech & Gadgets Store in Myanmar">
   <meta property="og:site_name" content="Gizmo Myanmar">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="format-detection" content="telephone=no">
   <meta name="twitter:card" content="summary_large_image">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob: 'unsafe-inline';">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -23,14 +25,14 @@
   <title>Gizmo Myanmar</title>
   <link rel="icon" href="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg" type="image/jpeg">
   <link rel="manifest" href="manifest.json">
-
+  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://ik.imagekit.io" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&amp;family=Padauk:wght@400;700&amp;display=swap" rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+  
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MGHM2WG2N5"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -38,16 +40,16 @@
     gtag('js', new Date());
     gtag('config', 'G-MGHM2WG2N5');
   </script>
-
+  
   <link rel="stylesheet" href="style.css">
+
 </head>
 <body>
 <script>
   try {
-    const isDarkInit = localStorage.getItem('gz_dark') === '1' || (!localStorage.getItem('gz_dark') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (isDarkInit) document.body.classList.add('dark');
-    const tcMeta = document.getElementById('theme-color-meta');
-    if (tcMeta) tcMeta.setAttribute('content', isDarkInit ? '#0C0F14' : '#FFFFFF');
+    if (localStorage.getItem('gz_dark') === '1' || (!localStorage.getItem('gz_dark') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.body.classList.add('dark');
+    }
   } catch (e) {}
 </script>
 
@@ -80,167 +82,54 @@
 </header>
 
 <main>
-  <!-- ── Front Page (Catalog View) ── -->
-  <div id="catalog-view">
-    <div class="main-slider" id="mainSlider">
-      <button type="button" class="slider-nav-btn prev-btn" id="sliderPrev" aria-label="Previous slide" hidden>&#10094;</button>
-      <button type="button" class="slider-nav-btn next-btn" id="sliderNext" aria-label="Next slide" hidden>&#10095;</button>
-      <div class="slider-track" id="sliderTrack">
-        <!-- JS မှ Firestore Sliders ပုံများကို ထည့်သွင်းပေးပါမည် -->
-      </div>
-      <div class="slider-dots" id="sliderDots"></div>
+<div class="main-slider" id="mainSlider">
+  <button type="button" class="slider-nav-btn prev-btn" id="sliderPrev" aria-label="Previous slide">&#10094;</button>
+  <button type="button" class="slider-nav-btn next-btn" id="sliderNext" aria-label="Next slide">&#10095;</button>
+  <div class="slider-track" id="sliderTrack">
+    <!-- JS မှ Google Sheets ရှိ Sliders ပုံများကို လှမ်းထည့်ပေးပါမည် -->
+  </div>
+  <div class="slider-dots" id="sliderDots"></div>
+</div>
+
+<div class="action-row">
+  <div class="track-btn-wrap">
+    <button type="button" class="btn-primary" onclick="openMod('track-modal')">📦 Track Your Order</button>
+  </div>
+  
+  <div class="filter-wrap">
+    <div class="chip-grid" role="tablist" aria-label="Filter products">
+      <div id="tab-all" class="chip on" role="tab" tabindex="0" onclick="setTab('all',this)" onkeydown="if(event.key==='Enter')setTab('all',this)">All</div>
+      <div id="tab-accessories" class="chip" role="tab" tabindex="0" onclick="setTab('accessories',this)" onkeydown="if(event.key==='Enter')setTab('accessories',this)">Accessories &amp; Gadgets</div>
+      <div id="tab-home" class="chip" role="tab" tabindex="0" onclick="setTab('home',this)" onkeydown="if(event.key==='Enter')setTab('home',this)">Home Appliances</div>
     </div>
+  </div>
+</div>
 
-    <div class="action-row">
-      <div class="track-btn-wrap">
-        <button type="button" class="btn-primary" onclick="openMod('track-modal')">📦 Track Your Order</button>
-      </div>
+<div class="sec-head">
+  <h2>Products</h2>
+  <small id="prod-count"></small>
+</div>
 
-      <div class="filter-wrap">
-        <div class="chip-grid" role="tablist" aria-label="Filter products">
-          <button type="button" id="tab-all" class="chip on" role="tab" aria-selected="true" onclick="setTab('all',this)">All</button>
-          <button type="button" id="tab-accessories" class="chip" role="tab" aria-selected="false" onclick="setTab('accessories',this)">Accessories &amp; Gadgets</button>
-          <button type="button" id="tab-home" class="chip" role="tab" aria-selected="false" onclick="setTab('home',this)">Home Appliances</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="sec-head">
-      <h2>Products</h2>
-      <small id="prod-count"></small>
-    </div>
-
-    <div class="grid-area">
-      <div class="prd-grid" id="productGrid">
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:82%;"></div><div class="sk-line sk-pulse" style="width:48%;"></div></div></div>
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:76%;"></div><div class="sk-line sk-pulse" style="width:44%;"></div></div></div>
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:85%;"></div><div class="sk-line sk-pulse" style="width:50%;"></div></div></div>
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:70%;"></div><div class="sk-line sk-pulse" style="width:42%;"></div></div></div>
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:46%;"></div></div></div>
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:74%;"></div><div class="sk-line sk-pulse" style="width:45%;"></div></div></div>
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:84%;"></div><div class="sk-line sk-pulse" style="width:48%;"></div></div></div>
-        <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:72%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div></div></div>
-      </div>
-
-      <div class="empty" id="emptyState">
-        <div class="ico">🔍</div>
-        <h3>No Results Found</h3>
-        <p>Try a different keyword or category.</p>
-        <button type="button" class="btn-secondary" style="max-width: 150px; margin: 15px auto 0;" onclick="clearSearch()">Clear Search</button>
-      </div>
-    </div>
-    <div id="lm-wrap" style="display:none;"><button type="button" class="lm-btn" onclick="loadMore()">Load More</button></div>
+<div class="grid-area">
+  <div class="prd-grid" id="productGrid">
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
+    <div class="sk"><div class="sk-img-b sk-pulse sk-line"></div><div class="sk-body"><div class="sk-line sk-pulse" style="width:55%;"></div><div class="sk-line sk-pulse" style="width:80%;"></div><div class="sk-line sk-pulse" style="width:40%;"></div><div class="sk-btn-b sk-pulse"></div></div></div>
   </div>
 
-  <!-- ── Second Page (Product Detail View) ── -->
-  <section id="product-view" hidden aria-label="Product details">
-    <div class="pd-wrap">
-      <div class="pd-topbar">
-        <button type="button" class="pd-back-btn" onclick="goBackToCatalog()" aria-label="Back to products">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          <span>Back</span>
-        </button>
-        <div class="pd-breadcrumb" id="pd-breadcrumb"></div>
-        <button type="button" class="pd-share-btn" id="pd-share-btn" onclick="shareCurrentProduct()" aria-label="Share product link">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-          <span>Share</span>
-        </button>
-      </div>
-
-      <!-- Loading state (direct link ဝင်ချိန်) -->
-      <div class="pd-loading" id="pd-loading" hidden>
-        <div class="pd-layout">
-          <div class="sk-img-b sk-pulse" style="border-radius:20px;"></div>
-          <div style="display:flex; flex-direction:column; gap:14px; padding-top:8px;">
-            <div class="sk-line sk-pulse" style="width:35%; height:14px;"></div>
-            <div class="sk-line sk-pulse" style="width:90%; height:28px;"></div>
-            <div class="sk-line sk-pulse" style="width:45%; height:26px;"></div>
-            <div class="sk-line sk-pulse" style="width:38%; height:32px; border-radius:50px;"></div>
-            <div class="sk-line sk-pulse" style="width:100%; height:120px; border-radius:14px; margin-top:8px;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Not found state -->
-      <div class="pd-notfound" id="pd-notfound" hidden>
-        <div class="ico">📦</div>
-        <h3>Product Not Found</h3>
-        <p>This item may have been removed or the link is incorrect.</p>
-        <button type="button" class="btn-primary" onclick="goBackToCatalog()">Back to Products</button>
-      </div>
-
-      <!-- Main product content -->
-      <div id="pd-content" hidden>
-        <div class="pd-layout">
-          <!-- Gallery Column -->
-          <div class="pd-gallery">
-            <div class="pd-main-frame">
-              <div class="pd-carousel" id="pd-carousel" aria-label="Product photos"></div>
-              <button type="button" class="pd-gal-arrow pd-gal-prev" id="pd-gal-prev" onclick="stepProductGallery(-1)" aria-label="Previous photo" hidden>&#10094;</button>
-              <button type="button" class="pd-gal-arrow pd-gal-next" id="pd-gal-next" onclick="stepProductGallery(1)" aria-label="Next photo" hidden>&#10095;</button>
-              <div class="pd-gal-counter" id="pd-gal-counter" hidden>1 / 1</div>
-              <button type="button" class="pd-zoom-btn" id="pd-zoom-btn" onclick="openGalleryLightbox(currentGalleryIdx)" aria-label="Zoom image">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
-              </button>
-            </div>
-            <div class="pd-thumbs" id="pd-thumbs" hidden></div>
-          </div>
-
-          <!-- Info Column -->
-          <div class="pd-info">
-            <div class="pd-cat" id="pd-cat"></div>
-            <h1 class="pd-title" id="pd-title"></h1>
-            <div class="pd-price" id="pd-price"></div>
-
-            <div class="pd-stock-wrap" id="pd-stock-wrap" hidden>
-              <span class="pd-stock-badge" id="pd-stock-badge">
-                <span class="pd-stock-dot"></span>
-                <span id="pd-stock-text"></span>
-              </span>
-            </div>
-
-            <div class="pd-order-box">
-              <div class="pd-order-label" id="pd-order-label">Order via</div>
-              <div class="pd-order-icons">
-                <button type="button" class="pd-ico-btn p-fb" onclick="orderCurrentProduct('messenger')" title="Facebook Messenger (@gizmomdy73)" aria-label="Order via Facebook Messenger">
-                  <svg viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></svg>
-                </button>
-                <button type="button" class="pd-ico-btn p-tg" onclick="orderCurrentProduct('telegram')" title="Telegram (@GizmoMDY1)" aria-label="Order via Telegram">
-                  <svg viewBox="0 0 496 512" fill="currentColor" aria-hidden="true"><path d="M248 8C111 8 0 119 0 256S111 504 248 504 496 393 496 256 385 8 248 8zM363 176.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7 .2-.7 .3-3.1-1.2-4.4s-3.6-.8-5.1-.5q-3.3 .7-104.6 69.1-14.8 10.2-26.9 9.9c-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3q.8-6.7 18.5-13.7 108.4-47.2 144.6-62.3c68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6 .5 9.6 2.9a10.5 10.5 0 0 1 3.5 6.7A43.8 43.8 0 0 1 363 176.7z"/></svg>
-                </button>
-                <a href="tel:+959957399906" class="pd-ico-btn p-ph" title="Call +95 9 957 399 906" aria-label="Direct Phone Call">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-                </a>
-              </div>
-            </div>
-
-            <div class="pd-details-card" id="pd-details-card" hidden>
-              <h3>Description &amp; Specifications</h3>
-              <dl class="pd-specs" id="pd-specs" hidden></dl>
-              <div class="pd-desc" id="pd-desc" hidden></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Related Products -->
-        <div class="pd-related" id="pd-related" hidden>
-          <div class="pd-related-head">
-            <h2>More in this category</h2>
-          </div>
-          <div class="prd-grid" id="pd-related-grid"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Mobile Sticky Order Bar -->
-    <div class="pd-sticky-bar" id="pd-sticky-bar" hidden>
-      <div class="pd-sticky-info">
-        <div class="pd-sticky-price" id="pd-sticky-price"></div>
-        <div class="pd-sticky-stock" id="pd-sticky-stock" hidden></div>
-      </div>
-      <button type="button" class="btn-primary pd-sticky-cta" id="pd-sticky-cta" onclick="openCurrentContact()">Order Now</button>
-    </div>
-  </section>
+  <div class="empty" id="emptyState">
+    <div class="ico">🔍</div>
+    <h3>No Results Found</h3>
+    <p>Try a different keyword or category.</p>
+    <button type="button" class="btn-secondary" style="max-width: 150px; margin: 15px auto 0;" onclick="clearSearch()">Clear Search</button>
+  </div>
+</div>
+<div id="lm-wrap" style="display:none;"><button type="button" class="lm-btn" onclick="loadMore()">Load More</button></div>
 </main>
 
 <footer class="site-footer">
@@ -263,13 +152,13 @@
       <div class="ft-col">
         <h4>Follow Us</h4>
         <div class="soc-row">
-          <button type="button" class="soc-btn" onclick="window.open('https://www.facebook.com/gizmomdy73/','_blank','noopener,noreferrer')" aria-label="Facebook">
+          <button type="button" class="soc-btn" onclick="window.open('https://www.facebook.com/share/1UdKJrfqfP/?mibextid=wwXIfr','_blank','noopener,noreferrer')" aria-label="Facebook">
             <svg viewBox="0 0 320 512" fill="#1877F2" xmlns="http://www.w3.org/2000/svg"><path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></svg>
           </button>
           <button type="button" class="soc-btn" onclick="window.open('https://t.me/GizmoMDY1','_blank','noopener,noreferrer')" aria-label="Telegram">
             <svg viewBox="0 0 496 512" fill="#0088CC" xmlns="http://www.w3.org/2000/svg"><path d="M248 8C111 8 0 119 0 256S111 504 248 504 496 393 496 256 385 8 248 8zM363 176.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7 .2-.7 .3-3.1-1.2-4.4s-3.6-.8-5.1-.5q-3.3 .7-104.6 69.1-14.8 10.2-26.9 9.9c-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3q.8-6.7 18.5-13.7 108.4-47.2 144.6-62.3c68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6 .5 9.6 2.9a10.5 10.5 0 0 1 3.5 6.7A43.8 43.8 0 0 1 363 176.7z"/></svg>
           </button>
-          <button type="button" class="soc-btn" onclick="window.open('https://www.instagram.com/gizmomyanmar?utm_source=ig_web_button_share_sheet&amp;lqvp=ZDNlZDc0MzIxNw==','_blank','noopener,noreferrer')" aria-label="Instagram">
+          <button type="button" class="soc-btn" onclick="window.open('https://www.instagram.com/gizmomyanmar?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw==')" aria-label="Instagram">
             <svg viewBox="0 0 448 512" fill="#E1306C" xmlns="http://www.w3.org/2000/svg"><path d="M224.1 141c-63.6 0-114.9 51.3-114.9 114.9s51.3 114.9 114.9 114.9S339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6c-41.1 0-74.7-33.5-74.7-74.7s33.5-74.7 74.7-74.7 74.7 33.5 74.7 74.7-33.6 74.7-74.7 74.7zm146.4-194.3c0 14.9-12 26.8-26.8 26.8-14.9 0-26.8-12-26.8-26.8s12-26.8 26.8-26.8 26.8 12 26.8 26.8zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z"/></svg>
           </button>
         </div>
@@ -291,13 +180,14 @@
   <button type="button" class="fab fab-msg" onclick="openContact('')" aria-label="Message Us">💬</button>
 </div>
 
-<div id="about-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" onclick="closeMod('about-modal')">
+<div id="about-modal" class="modal" onclick="closeMod('about-modal')">
   <div class="modal-card modal-wide" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('about-modal')" aria-label="Close">&times;</button>
-    <div class="modal-title" id="about-modal-title">Our Story</div>
+    <div class="modal-title">Our Story</div>
     <div class="modal-divider"></div>
-
+    
+    <!-- စာရှည်ပါက Scroll ဖြစ်စေရန် သီးသန့် Scroll Area ဖြင့် အုပ်ပေးလိုက်ခြင်း -->
     <div class="det-scroll-area" style="margin-bottom: 16px;">
       <div style="font-size:14px; line-height:1.8; color:var(--c-sub); text-align: left;">
         <h4 style="color:var(--c-text); margin-bottom:6px; font-size:15px; font-weight:800;">Curated for the Tech Elite. Established 2017.</h4>
@@ -313,6 +203,7 @@
       </div>
     </div>
 
+    <!-- Close Button ကို အောက်ခြေတွင် ကပ်နေစေရန် -->
     <div class="modal-footer-btn">
       <button type="button" class="btn-secondary" onclick="closeMod('about-modal')" style="margin-top: 0;">Close</button>
     </div>
@@ -324,51 +215,64 @@
     <button type="button" class="img-close-btn" onclick="closeMod('img-modal')" aria-label="Close">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
     </button>
-    <button type="button" class="img-nav-btn img-prev-btn" id="imgPrevBtn" onclick="stepLightbox(-1)" aria-label="Previous photo" hidden>&#10094;</button>
     <img id="modal-img" alt="Product">
-    <button type="button" class="img-nav-btn img-next-btn" id="imgNextBtn" onclick="stepLightbox(1)" aria-label="Next photo" hidden>&#10095;</button>
-    <div class="img-counter" id="imgCounter" hidden>1 / 1</div>
   </div>
 </div>
 
-<div id="contact-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" onclick="closeMod('contact-modal')">
+<div id="details-modal" class="modal" onclick="closeMod('details-modal')">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-drag"></div>
+    <button type="button" class="modal-x" onclick="closeMod('details-modal')" aria-label="Close">&times;</button>
+    <div class="modal-title" id="d-name"></div>
+    <div class="det-price" id="d-price"></div>
+    <!-- စာရှည်ပါက Scroll ဖြစ်စေရန် သီးသန့် Scroll Area ဖြင့် အုပ်ပေးလိုက်ခြင်း -->
+    <div class="det-scroll-area">
+      <div class="det-desc" id="d-desc"></div>
+    </div>
+    <div class="modal-footer-btn">
+      <button type="button" class="btn-primary" style="width: 100%;" id="d-buy">Shop Now</button>
+    </div>
+  </div>
+</div>
+
+<div id="contact-modal" class="modal" onclick="closeMod('contact-modal')">
   <div class="modal-card" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('contact-modal')" aria-label="Close">&times;</button>
-    <div class="modal-title" id="contact-modal-title">Place Your Order</div>
-    <div class="modal-desc" id="contact-modal-desc">Choose a platform to reach us instantly</div>
+    <div class="modal-title">Place Your Order</div>
+    <div class="modal-desc">Choose a platform to reach us instantly</div>
     <button type="button" class="plat-btn p-fb" onclick="doPlatform('messenger')">
-      <span class="plat-ico"><svg viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></svg></span>
-      <span class="plat-txt">Facebook Messenger<div class="pt-sub">Chat &amp; Order via Messenger (@gizmomdy73)</div></span>
-    </button>
-    <button type="button" class="plat-btn p-tg" onclick="doPlatform('telegram')">
-      <span class="plat-ico"><svg viewBox="0 0 496 512" fill="currentColor" aria-hidden="true"><path d="M248 8C111 8 0 119 0 256S111 504 248 504 496 393 496 256 385 8 248 8zM363 176.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7 .2-.7 .3-3.1-1.2-4.4s-3.6-.8-5.1-.5q-3.3 .7-104.6 69.1-14.8 10.2-26.9 9.9c-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3q.8-6.7 18.5-13.7 108.4-47.2 144.6-62.3c68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6 .5 9.6 2.9a10.5 10.5 0 0 1 3.5 6.7A43.8 43.8 0 0 1 363 176.7z"/></svg></span>
-      <span class="plat-txt">Telegram Chat<div class="pt-sub">@GizmoMDY1</div></span>
+      <span class="plat-ico">💬</span>
+      <span class="plat-txt">Facebook Page<div class="pt-sub">Visit &amp; Order via Facebook Page</div></span>
     </button>
     <a href="tel:+959957399906" class="plat-btn p-ph" style="text-decoration:none;" onclick="closeMod('contact-modal')">
-      <span class="plat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span>
+      <span class="plat-ico">📞</span>
       <span class="plat-txt">Direct Phone Call<div class="pt-sub">+95 9 957 399 906</div></span>
     </a>
+    <button type="button" class="plat-btn p-tg" onclick="doPlatform('telegram')">
+      <span class="plat-ico">✈️</span>
+      <span class="plat-txt">Telegram Chat<div class="pt-sub">@GizmoMDY1</div></span>
+    </button>
     <button type="button" class="btn-secondary" onclick="closeMod('contact-modal')">Cancel</button>
   </div>
 </div>
 
-<div id="track-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="track-modal-title" onclick="closeMod('track-modal')">
+<div id="track-modal" class="modal" onclick="closeMod('track-modal')">
   <div class="modal-card" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('track-modal')" aria-label="Close">&times;</button>
-    <div class="modal-title" id="track-modal-title">📦 Track Your Order</div>
+    <div class="modal-title">📦 Track Your Order</div>
     <div class="modal-desc">သင့်ရဲ့ Phone Number ထည့်ပြီး ပါဆယ် အခြေအနေ စစ်ဆေးပါ</div>
     <input class="inp" id="trackInp" type="tel" placeholder="09xxxxxxxxx" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter')doTrack()">
     <button type="button" class="btn-primary" style="width: 100%;" onclick="doTrack()">Track Shipment</button>
   </div>
 </div>
 
-<div id="result-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="result-modal-title" onclick="closeMod('result-modal')">
+<div id="result-modal" class="modal" onclick="closeMod('result-modal')">
   <div class="modal-card modal-wide" onclick="event.stopPropagation()">
     <div class="modal-drag"></div>
     <button type="button" class="modal-x" onclick="closeMod('result-modal')" aria-label="Close">&times;</button>
-    <div class="modal-title" id="result-modal-title">Shipment Status</div>
+    <div class="modal-title">Shipment Status</div>
     <div class="modal-divider"></div>
     <div class="cust-chip">
       <span>👤 <strong id="res-name"></strong></span>
