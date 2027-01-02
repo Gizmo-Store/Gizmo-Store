@@ -2,7 +2,7 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Gizmo Store — Admin Panel</title>
   <link rel="icon" href="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg" type="image/jpeg">
@@ -46,10 +46,12 @@
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     [hidden] { display: none !important; }
+    html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
     body {
       font-family: 'DM Sans', 'Padauk', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
+      touch-action: pan-x pan-y;
       min-height: 100vh;
       min-height: 100dvh;
       line-height: 1.5;
@@ -370,6 +372,91 @@
     .sl-body small { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sl-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
+    /* Tracking Panel */
+    .trk-note {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--sub);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .trk-list { display: flex; flex-direction: column; gap: 10px; }
+    .trk-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 13px 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: center;
+      box-shadow: var(--sh);
+    }
+    @media (min-width: 780px) {
+      .trk-row { grid-template-columns: 1.6fr auto auto; gap: 16px; padding: 13px 16px; }
+    }
+    .trk-meta { min-width: 0; }
+    .trk-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .trk-phone { font-size: 13px; font-weight: 700; color: var(--brand); }
+    .trk-prod { font-size: 13.5px; font-weight: 700; color: var(--text); margin-top: 3px; word-break: break-word; }
+    .trk-sub {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .stage-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surf2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      justify-self: start;
+    }
+    .stage-ctrl button {
+      min-width: 34px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--sub);
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .stage-ctrl button.on {
+      background: var(--brand);
+      color: #fff;
+    }
+    .stage-ctrl button.on-done {
+      background: #16A34A;
+      color: #fff;
+    }
+    .stage-ctrl button:disabled { opacity: .55; cursor: not-allowed; }
+    .trk-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    @media (min-width: 780px) { .trk-btns { justify-content: flex-end; } }
+
     /* Modal */
     .modal {
       position: fixed;
@@ -526,7 +613,7 @@
       <img src="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg?tr=w-120,f-auto,q-80" alt="Gizmo">
       <div>
         <h1>Gizmo Admin</h1>
-        <p>Sign in to manage products, stock &amp; sliders</p>
+        <p>Sign in to manage products, stock, sliders &amp; tracking</p>
       </div>
     </div>
     <div id="loginErr" class="login-err" hidden></div>
@@ -573,13 +660,15 @@
     </div>
 
     <div class="tabs">
-      <div class="tab-group">
+      <div class="tab-group" style="flex-wrap:wrap;">
         <button type="button" class="tab-btn on" id="tabBtnProducts">📦 Products</button>
         <button type="button" class="tab-btn" id="tabBtnSliders">🖼️ Promo Sliders</button>
+        <button type="button" class="tab-btn" id="tabBtnTracking">🚚 Tracking <span id="trkTabCount"></span></button>
       </div>
       <div class="tab-group">
         <button type="button" class="btn btn-primary" id="addProdBtn">+ Add Product</button>
         <button type="button" class="btn btn-primary" id="addSliderBtn" hidden>+ Add Slider</button>
+        <button type="button" class="btn btn-primary" id="addTrackBtn" hidden>+ Add Parcel</button>
       </div>
     </div>
 
@@ -606,6 +695,31 @@
     <!-- Sliders Panel -->
     <section id="panelSliders" hidden>
       <div id="sliderList" class="slider-grid"></div>
+    </section>
+
+    <!-- Tracking Panel -->
+    <section id="panelTracking" hidden>
+      <div class="trk-note">
+        <span>🕒 <strong>Stage 4 (Gizmo ရောက်ပြီ)</strong> ဖြစ်ပြီး <strong>ရက် ၂၀</strong> ပြည့်ပါက အလိုအလျောက် ဖျက်ပေးပါမည်။</span>
+        <span id="trkSummary" style="font-weight:700; color:var(--muted);"></span>
+      </div>
+      <div class="toolbar">
+        <input id="admTrackSearch" class="inp" type="search" placeholder="Search by phone, customer name or product…">
+        <select id="admTrackStepFilter" class="sel">
+          <option value="all">All Stages</option>
+          <option value="1">Stage 1 — Origin</option>
+          <option value="2">Stage 2 — Warehouse</option>
+          <option value="3">Stage 3 — Myanmar</option>
+          <option value="4">Stage 4 — Gizmo (Arrived)</option>
+        </select>
+        <select id="admTrackOriginFilter" class="sel">
+          <option value="all">All Origins</option>
+          <option value="s">🇸🇬 Singapore</option>
+          <option value="c">🇨🇳 China</option>
+          <option value="t">🇹🇭 Thailand</option>
+        </select>
+      </div>
+      <div id="trackList" class="trk-list"></div>
     </section>
   </main>
 </div>
@@ -723,6 +837,68 @@
   </div>
 </div>
 
+<!-- ── Add / Edit Tracking Parcel Modal ── -->
+<div id="trackModal" class="modal" role="dialog" aria-modal="true" aria-label="Parcel Editor">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-hdr">
+      <h2 id="trackModalTitle">Add Parcel Tracking</h2>
+      <button type="button" class="x-close" id="closeTrackModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="trackForm">
+      <input type="hidden" id="tEditPhone">
+      <input type="hidden" id="tEditParcelId">
+
+      <div class="row-2">
+        <div class="field">
+          <label for="tPhone">Customer Phone *</label>
+          <input id="tPhone" class="inp" type="tel" required placeholder="09xxxxxxxxx">
+          <div class="hint">ဖုန်းနံပါတ်တူပါက Customer တစ်ဦးတည်းအောက်တွင် တွဲသိမ်းပေးပါမည်။</div>
+        </div>
+        <div class="field">
+          <label for="tName">Customer Name *</label>
+          <input id="tName" class="inp" type="text" required placeholder="e.g. Ko Kyaw">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="tProduct">Product Name *</label>
+        <input id="tProduct" class="inp" type="text" required placeholder="e.g. Anker Prime 160W Charger">
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="tOrigin">Origin Country *</label>
+          <select id="tOrigin" class="sel">
+            <option value="s">🇸🇬 Singapore</option>
+            <option value="c">🇨🇳 China</option>
+            <option value="t">🇹🇭 Thailand</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tStep">Shipment Stage *</label>
+          <select id="tStep" class="sel">
+            <option value="1">Stage 1 — Origin</option>
+            <option value="2">Stage 2 — Warehouse</option>
+            <option value="3">Stage 3 — Myanmar</option>
+            <option value="4">Stage 4 — Gizmo (Arrived ✔)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="tDate">Order / Tracking Date *</label>
+        <input id="tDate" class="inp" type="date" required>
+        <div class="hint">Stage 4 သို့ ပြောင်းပြီး ရက် ၂၀ ပြည့်လျှင် ပါဆယ်စာရင်းကို အလိုအလျောက် ဖျက်ပေးပါမည်။</div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancelTrackBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveTrackBtn">Save Parcel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
   import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
@@ -744,11 +920,79 @@
 
   const fallbackImg = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27 viewBox=%270 0 200 200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%231e2536%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2716%27 fill=%27%2394a3b8%27%3ENo Image%3C/text%3E%3C/svg%3E";
 
+  const TRACK_EXPIRE_DAYS = 20;
+  const TRACK_EXPIRE_MS = TRACK_EXPIRE_DAYS * 24 * 60 * 60 * 1000;
+
   let products = [];
   let sliders = [];
+  let trackingDocs = [];
+  let trackingAccessError = '';
   let formImages = [];
   let isReorderingSliders = false;
+  let isMutatingTrack = false;
   let lastAdminModalFocus = null;
+
+  // Disable iOS Safari pinch-to-zoom on admin page
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+    document.addEventListener(evt, (e) => { e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+
+  function normalizePhone(p) {
+    if (!p) return '';
+    let s = String(p).replace(/[^0-9]/g, '');
+    if (s.startsWith('959')) return '09' + s.substring(3);
+    if (s.startsWith('9509')) return '09' + s.substring(4);
+    if (s.startsWith('9') && s.length > 8) return '0' + s;
+    return s;
+  }
+
+  function getTodayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseParcelStep(p) {
+    if (p && p.step !== undefined && p.step !== null && String(p.step).trim() !== '' && Number.isFinite(Number(p.step))) {
+      return Math.min(4, Math.max(1, Math.floor(Number(p.step))));
+    }
+    const raw = String((p && p.status) || 's1').trim().toLowerCase();
+    const num = parseInt(raw.replace(/^[sct]/, ''), 10);
+    return Number.isFinite(num) ? Math.min(4, Math.max(1, num)) : 1;
+  }
+
+  function parseParcelOrigin(p) {
+    const o = String((p && p.origin) || '').trim().toLowerCase();
+    if (['s', 'c', 't'].includes(o)) return o;
+    const raw = String((p && p.status) || 's1').trim().toLowerCase();
+    return ['s', 'c', 't'].includes(raw[0]) ? raw[0] : 's';
+  }
+
+  function isParcelExpired(p, now = Date.now()) {
+    if (parseParcelStep(p) < 4) return false;
+    const dAt = Number(p && p.deliveredAt);
+    if (!Number.isFinite(dAt) || dAt <= 0) return false;
+    return (now - dAt) >= TRACK_EXPIRE_MS;
+  }
+
+  function getDaysUntilDelete(p, now = Date.now()) {
+    if (parseParcelStep(p) < 4) return null;
+    const dAt = Number(p && p.deliveredAt);
+    if (!Number.isFinite(dAt) || dAt <= 0) return TRACK_EXPIRE_DAYS;
+    const leftMs = TRACK_EXPIRE_MS - (now - dAt);
+    return Math.max(0, Math.ceil(leftMs / (24 * 60 * 60 * 1000)));
+  }
+
+  function anyAdminModalOpen() {
+    return $('prodModal').classList.contains('open')
+      || $('sliderModal').classList.contains('open')
+      || $('trackModal').classList.contains('open');
+  }
 
   function restoreAdminFocus() {
     const el = lastAdminModalFocus;
@@ -903,6 +1147,7 @@
     if (e.key === 'Escape') {
       if ($('prodModal').classList.contains('open')) closeProdModal();
       else if ($('sliderModal').classList.contains('open')) closeSliderModal();
+      else if ($('trackModal').classList.contains('open')) closeTrackModal();
     }
   });
 
@@ -960,22 +1205,23 @@
   });
 
   // ── Tabs ──
-  $('tabBtnProducts').addEventListener('click', () => {
-    $('tabBtnProducts').classList.add('on');
-    $('tabBtnSliders').classList.remove('on');
-    $('panelProducts').hidden = false;
-    $('panelSliders').hidden = true;
-    $('addProdBtn').hidden = false;
-    $('addSliderBtn').hidden = true;
-  });
-  $('tabBtnSliders').addEventListener('click', () => {
-    $('tabBtnSliders').classList.add('on');
-    $('tabBtnProducts').classList.remove('on');
-    $('panelSliders').hidden = false;
-    $('panelProducts').hidden = true;
-    $('addSliderBtn').hidden = false;
-    $('addProdBtn').hidden = true;
-  });
+  function setAdminTab(tab) {
+    const isProd = tab === 'products';
+    const isSlid = tab === 'sliders';
+    const isTrk = tab === 'tracking';
+    $('tabBtnProducts').classList.toggle('on', isProd);
+    $('tabBtnSliders').classList.toggle('on', isSlid);
+    $('tabBtnTracking').classList.toggle('on', isTrk);
+    $('panelProducts').hidden = !isProd;
+    $('panelSliders').hidden = !isSlid;
+    $('panelTracking').hidden = !isTrk;
+    $('addProdBtn').hidden = !isProd;
+    $('addSliderBtn').hidden = !isSlid;
+    $('addTrackBtn').hidden = !isTrk;
+  }
+  $('tabBtnProducts').addEventListener('click', () => setAdminTab('products'));
+  $('tabBtnSliders').addEventListener('click', () => setAdminTab('sliders'));
+  $('tabBtnTracking').addEventListener('click', () => setAdminTab('tracking'));
 
   // ── Load Data ──
   async function loadAllData(silent = false) {
@@ -1012,10 +1258,102 @@
       renderStats();
       renderProducts();
       renderSliders();
+      await loadTrackingData(silent);
       return true;
     } catch (e) {
       if (!silent) toast('Error loading Firestore: ' + e.message, false);
       else console.error('Error loading Firestore:', e);
+      return false;
+    }
+  }
+
+  async function loadTrackingData(silent = false) {
+    try {
+      const tSnap = await getDocs(collection(db, 'tracking'));
+      const now = Date.now();
+      const loaded = [];
+      const cleanupOps = [];
+      let expiredCount = 0;
+
+      tSnap.forEach(d => {
+        const data = d.data() || {};
+        const phone = d.id;
+        const rawParcels = Array.isArray(data.parcels) ? data.parcels : [];
+        const kept = [];
+        let changed = false;
+
+        rawParcels.forEach((p, idx) => {
+          if (!p || typeof p !== 'object') { changed = true; return; }
+          const step = parseParcelStep(p);
+          const origin = parseParcelOrigin(p);
+          let deliveredAt = (p.deliveredAt !== undefined && p.deliveredAt !== null && Number.isFinite(Number(p.deliveredAt)))
+            ? Number(p.deliveredAt)
+            : null;
+          if (step >= 4 && !deliveredAt) {
+            deliveredAt = now;
+            changed = true;
+          }
+          const normalized = {
+            id: p.id || `p_${phone}_${idx}_${Date.now()}`,
+            product: String(p.product || '').trim(),
+            date: String(p.date || '').split('T')[0] || getTodayISO(),
+            origin,
+            step,
+            status: `${origin}${step}`,
+            deliveredAt: step >= 4 ? deliveredAt : null
+          };
+          if (isParcelExpired(normalized, now)) {
+            expiredCount++;
+            changed = true;
+          } else {
+            kept.push(normalized);
+          }
+        });
+
+        if (changed) {
+          cleanupOps.push({ phone, kept });
+        }
+        if (kept.length > 0) {
+          loaded.push({
+            phone,
+            name: String(data.name || '').trim() || 'Customer',
+            updatedAt: Number(data.updatedAt) || 0,
+            parcels: kept
+          });
+        }
+      });
+
+      if (cleanupOps.length > 0) {
+        try {
+          for (let i = 0; i < cleanupOps.length; i += 400) {
+            const batch = writeBatch(db);
+            cleanupOps.slice(i, i + 400).forEach(op => {
+              const ref = doc(db, 'tracking', op.phone);
+              if (op.kept.length === 0) batch.delete(ref);
+              else batch.update(ref, { parcels: op.kept, updatedAt: now });
+            });
+            await batch.commit();
+          }
+          if (expiredCount > 0) {
+            toast(`Stage 4 ရက် ${TRACK_EXPIRE_DAYS} ပြည့်ပြီးသား ပါဆယ် ${expiredCount} ခုကို အလိုအလျောက် ဖျက်ပြီးပါပြီ`, true);
+          }
+        } catch (cleanErr) {
+          console.error('Tracking auto-cleanup failed:', cleanErr);
+        }
+      }
+
+      trackingDocs = loaded;
+      trackingAccessError = '';
+      renderTracking();
+      return true;
+    } catch (err) {
+      console.error('Error loading tracking:', err);
+      trackingAccessError = err.code === 'permission-denied' || String(err.message || '').toLowerCase().includes('permission')
+        ? 'Firestore Rules တွင် tracking collection ခွင့်ပြုချက် မထည့်ရသေးပါ (Rules ထဲ match /tracking/{phone} ထည့်ပေးပါ)။'
+        : ('Tracking load error: ' + err.message);
+      trackingDocs = [];
+      renderTracking();
+      if (!silent && !$('panelTracking').hidden) toast(trackingAccessError, false);
       return false;
     }
   }
@@ -1193,7 +1531,7 @@
 
   function closeProdModal() {
     $('prodModal').classList.remove('open');
-    if (!$('sliderModal').classList.contains('open')) document.body.classList.remove('locked');
+    if (!anyAdminModalOpen()) document.body.classList.remove('locked');
     restoreAdminFocus();
   }
 
@@ -1456,7 +1794,7 @@
 
   function closeSliderModal() {
     $('sliderModal').classList.remove('open');
-    if (!$('prodModal').classList.contains('open')) document.body.classList.remove('locked');
+    if (!anyAdminModalOpen()) document.body.classList.remove('locked');
     restoreAdminFocus();
   }
   $('addSliderBtn').addEventListener('click', () => {
@@ -1516,6 +1854,311 @@
     } finally {
       btn.disabled = false;
       btn.textContent = 'Add Slider';
+    }
+  });
+
+  // ── Tracking Panel ──
+  function getFlattenedParcels() {
+    const out = [];
+    trackingDocs.forEach(d => {
+      (d.parcels || []).forEach(p => {
+        out.push({
+          phone: d.phone,
+          name: d.name || 'Customer',
+          updatedAt: d.updatedAt || 0,
+          ...p
+        });
+      });
+    });
+    out.sort((a, b) => {
+      const cmp = String(b.date || '').localeCompare(String(a.date || ''));
+      if (cmp !== 0) return cmp;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+    return out;
+  }
+
+  function renderTracking() {
+    const all = getFlattenedParcels();
+    $('trkTabCount').textContent = all.length ? `(${all.length})` : '';
+
+    const wrap = $('trackList');
+    if (trackingAccessError) {
+      $('trkSummary').textContent = '';
+      wrap.innerHTML = `<div class="empty-box">${esc(trackingAccessError)}</div>`;
+      return;
+    }
+
+    const q = $('admTrackSearch').value.toLowerCase().trim();
+    const qDigits = q.replace(/[^0-9]/g, '');
+    const stepF = $('admTrackStepFilter').value;
+    const origF = $('admTrackOriginFilter').value;
+
+    const list = all.filter(item => {
+      if (stepF !== 'all' && String(item.step) !== stepF) return false;
+      if (origF !== 'all' && item.origin !== origF) return false;
+      if (q) {
+        const hay = `${item.name} ${item.phone} ${item.product}`.toLowerCase();
+        if (!hay.includes(q) && (!qDigits || !item.phone.includes(qDigits))) return false;
+      }
+      return true;
+    });
+
+    const stage4Count = all.filter(x => x.step >= 4).length;
+    $('trkSummary').textContent = `Total: ${all.length} parcel${all.length === 1 ? '' : 's'} · Arrived (Stage 4): ${stage4Count}`;
+
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty-box">No tracking parcels found.</div>';
+      return;
+    }
+
+    const originLbl = { s: '🇸🇬 Singapore', c: '🇨🇳 China', t: '🇹🇭 Thailand' };
+    const stepLbl = { 1: '1: Origin', 2: '2: Warehouse', 3: '3: Myanmar', 4: '4: Gizmo ✔' };
+    const now = Date.now();
+
+    wrap.innerHTML = list.map(item => {
+      const daysLeft = getDaysUntilDelete(item, now);
+      const stepCls = item.step >= 4 ? 'ok' : (item.step === 3 ? 'low' : '');
+      const stageBtns = [1, 2, 3, 4].map(n => {
+        const cls = item.step === n ? (n === 4 ? 'on-done' : 'on') : '';
+        return `<button type="button" class="${cls}" data-tact="stage" data-step="${n}" title="Set Stage ${n}" aria-label="Set stage ${n}">${n}</button>`;
+      }).join('');
+
+      return `<div class="trk-row" data-phone="${esc(item.phone)}" data-pid="${esc(item.id)}">
+        <div class="trk-meta">
+          <div class="trk-head">
+            <span>👤 ${esc(item.name)}</span>
+            <span class="trk-phone">📞 ${esc(item.phone)}</span>
+          </div>
+          <div class="trk-prod">📦 ${esc(item.product || '(No Product)')}</div>
+          <div class="trk-sub">
+            <span class="pill">📅 ${esc(item.date || 'N/A')}</span>
+            <span class="pill">${originLbl[item.origin] || '🇸🇬 Singapore'}</span>
+            <span class="pill ${stepCls}">${stepLbl[item.step] || '1: Origin'}</span>
+            ${daysLeft !== null ? `<span class="pill low">⏳ Auto-delete in ${daysLeft}d</span>` : ''}
+          </div>
+        </div>
+        <div class="stage-ctrl" role="group" aria-label="Quick stage update">${stageBtns}</div>
+        <div class="trk-btns">
+          <button type="button" class="btn btn-sm" data-tact="edit">✏️ Edit</button>
+          <button type="button" class="btn btn-sm btn-danger" data-tact="del" aria-label="Delete parcel">🗑️</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  $('admTrackSearch').addEventListener('input', renderTracking);
+  $('admTrackStepFilter').addEventListener('change', renderTracking);
+  $('admTrackOriginFilter').addEventListener('change', renderTracking);
+
+  $('trackList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-tact]');
+    if (!btn || btn.disabled) return;
+    const row = btn.closest('.trk-row');
+    if (!row) return;
+    const phone = row.dataset.phone;
+    const pid = row.dataset.pid;
+    const act = btn.dataset.tact;
+    const docObj = trackingDocs.find(d => d.phone === phone);
+    if (!docObj) return;
+    const parcel = (docObj.parcels || []).find(p => p.id === pid);
+    if (!parcel) return;
+
+    if (act === 'edit') {
+      openTrackModal(docObj, parcel);
+      return;
+    }
+
+    if (act === 'stage') {
+      if (isMutatingTrack) return;
+      const newStep = Math.min(4, Math.max(1, Number(btn.dataset.step) || 1));
+      if (parcel.step === newStep) return;
+
+      isMutatingTrack = true;
+      const rowBtns = Array.from(row.querySelectorAll('button[data-tact]'));
+      rowBtns.forEach(b => { b.disabled = true; });
+      const now = Date.now();
+      const updatedParcels = docObj.parcels.map(p => {
+        if (p.id !== pid) return p;
+        return {
+          ...p,
+          step: newStep,
+          status: `${p.origin}${newStep}`,
+          deliveredAt: newStep >= 4 ? (p.deliveredAt || now) : null
+        };
+      });
+
+      try {
+        await updateDoc(doc(db, 'tracking', phone), { parcels: updatedParcels, updatedAt: now });
+        docObj.parcels = updatedParcels;
+        docObj.updatedAt = now;
+        renderTracking();
+        toast(newStep >= 4
+          ? `Stage 4 သို့ ပြောင်းပြီးပါပြီ (ရက် ${TRACK_EXPIRE_DAYS} ကြာလျှင် အလိုအလျောက် ဖျက်ပါမည်)`
+          : `Stage ${newStep} သို့ ပြောင်းပြီးပါပြီ`, true);
+      } catch (err) {
+        toast('Stage update failed: ' + err.message, false);
+        renderTracking();
+      } finally {
+        isMutatingTrack = false;
+      }
+      return;
+    }
+
+    if (act === 'del') {
+      if (isMutatingTrack) return;
+      if (!window.confirm(`"${parcel.product}" (${docObj.name} - ${phone}) ကို ဖျက်မှာ သေချာပါသလား?`)) return;
+      isMutatingTrack = true;
+      btn.disabled = true;
+      const remaining = docObj.parcels.filter(p => p.id !== pid);
+      const now = Date.now();
+      try {
+        if (remaining.length === 0) {
+          await deleteDoc(doc(db, 'tracking', phone));
+          trackingDocs = trackingDocs.filter(d => d.phone !== phone);
+        } else {
+          await updateDoc(doc(db, 'tracking', phone), { parcels: remaining, updatedAt: now });
+          docObj.parcels = remaining;
+          docObj.updatedAt = now;
+        }
+        renderTracking();
+        toast('Parcel deleted', true);
+      } catch (err) {
+        toast('Delete failed: ' + err.message, false);
+        btn.disabled = false;
+      } finally {
+        isMutatingTrack = false;
+      }
+    }
+  });
+
+  function openTrackModal(docObj = null, parcel = null) {
+    $('trackForm').reset();
+    if (docObj && parcel) {
+      $('trackModalTitle').textContent = 'Edit Parcel Tracking';
+      $('tEditPhone').value = docObj.phone;
+      $('tEditParcelId').value = parcel.id;
+      $('tPhone').value = docObj.phone;
+      $('tName').value = docObj.name || '';
+      $('tProduct').value = parcel.product || '';
+      $('tOrigin').value = parcel.origin || 's';
+      $('tStep').value = String(parcel.step || 1);
+      $('tDate').value = parcel.date || getTodayISO();
+    } else {
+      $('trackModalTitle').textContent = 'Add Parcel Tracking';
+      $('tEditPhone').value = '';
+      $('tEditParcelId').value = '';
+      $('tOrigin').value = 's';
+      $('tStep').value = '1';
+      $('tDate').value = getTodayISO();
+    }
+    lastAdminModalFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    $('trackModal').classList.add('open');
+    document.body.classList.add('locked');
+    setTimeout(() => { if ($('trackModal').classList.contains('open')) $('tPhone').focus(); }, 60);
+  }
+
+  function closeTrackModal() {
+    $('trackModal').classList.remove('open');
+    if (!anyAdminModalOpen()) document.body.classList.remove('locked');
+    restoreAdminFocus();
+  }
+
+  $('addTrackBtn').addEventListener('click', () => openTrackModal(null, null));
+  $('closeTrackModal').addEventListener('click', closeTrackModal);
+  $('cancelTrackBtn').addEventListener('click', closeTrackModal);
+  $('trackModal').addEventListener('click', (e) => { if (e.target === $('trackModal')) closeTrackModal(); });
+
+  // Auto-fill existing customer name when typing known phone while adding
+  $('tPhone').addEventListener('input', () => {
+    if ($('tEditParcelId').value) return;
+    const clean = normalizePhone($('tPhone').value);
+    if (clean.length >= 8 && !$('tName').value.trim()) {
+      const existing = trackingDocs.find(d => d.phone === clean);
+      if (existing && existing.name) $('tName').value = existing.name;
+    }
+  });
+
+  $('trackForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const oldPhone = $('tEditPhone').value.trim();
+    const editPid = $('tEditParcelId').value.trim();
+    const phone = normalizePhone($('tPhone').value.trim());
+    const name = $('tName').value.trim();
+    const product = $('tProduct').value.trim();
+    const origin = ['s', 'c', 't'].includes($('tOrigin').value) ? $('tOrigin').value : 's';
+    const step = Math.min(4, Math.max(1, Number($('tStep').value) || 1));
+    const dateVal = $('tDate').value.trim() || getTodayISO();
+
+    if (!phone || phone.length < 8) {
+      toast('ဖုန်းနံပါတ် မှန်ကန်အောင် ထည့်ပေးပါ (ဥပမာ 09xxxxxxxxx)', false);
+      return;
+    }
+    if (!name || !product) {
+      toast('Customer Name နှင့် Product Name ထည့်ပေးပါ', false);
+      return;
+    }
+
+    const btn = $('saveTrackBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const now = Date.now();
+    try {
+      const oldDoc = oldPhone ? trackingDocs.find(d => d.phone === oldPhone) : null;
+      const prevParcel = (oldDoc && editPid) ? (oldDoc.parcels || []).find(p => p.id === editPid) : null;
+      const deliveredAt = step >= 4
+        ? ((prevParcel && prevParcel.step >= 4 && prevParcel.deliveredAt) ? prevParcel.deliveredAt : now)
+        : null;
+
+      const nextParcel = {
+        id: editPid || `p_${now}_${Math.random().toString(36).slice(2, 6)}`,
+        product,
+        date: dateVal,
+        origin,
+        step,
+        status: `${origin}${step}`,
+        deliveredAt
+      };
+
+      const batch = writeBatch(db);
+
+      if (editPid && oldPhone && oldPhone !== phone) {
+        if (oldDoc) {
+          const oldRemaining = (oldDoc.parcels || []).filter(p => p.id !== editPid);
+          if (oldRemaining.length === 0) batch.delete(doc(db, 'tracking', oldPhone));
+          else batch.update(doc(db, 'tracking', oldPhone), { parcels: oldRemaining, updatedAt: now });
+        }
+        const targetDoc = trackingDocs.find(d => d.phone === phone);
+        const targetParcels = targetDoc ? (targetDoc.parcels || []).slice() : [];
+        targetParcels.push(nextParcel);
+        batch.set(doc(db, 'tracking', phone), { phone, name, parcels: targetParcels, updatedAt: now });
+      } else {
+        const targetDoc = trackingDocs.find(d => d.phone === phone);
+        const targetParcels = targetDoc ? (targetDoc.parcels || []).slice() : [];
+        if (editPid) {
+          const idx = targetParcels.findIndex(p => p.id === editPid);
+          if (idx >= 0) targetParcels[idx] = nextParcel;
+          else targetParcels.push(nextParcel);
+        } else {
+          targetParcels.push(nextParcel);
+        }
+        batch.set(doc(db, 'tracking', phone), { phone, name, parcels: targetParcels, updatedAt: now });
+      }
+
+      await batch.commit();
+      closeTrackModal();
+      const reloaded = await loadTrackingData(true);
+      if (reloaded) {
+        toast(editPid ? 'Parcel updated!' : 'Parcel tracking added!', true);
+      } else {
+        toast('Parcel သိမ်းပြီးပါပြီ — သို့သော် စာရင်းပြန်ဖတ်မရပါ (Refresh လုပ်ပေးပါ)', false);
+      }
+    } catch (err) {
+      toast('Save failed: ' + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save Parcel';
     }
   });
 </script>

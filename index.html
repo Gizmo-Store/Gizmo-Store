@@ -13,7 +13,7 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="twitter:card" content="summary_large_image">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob: 'unsafe-inline';">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -26,7 +26,6 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://ik.imagekit.io" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&amp;family=Padauk:wght@400;700&amp;display=swap" rel="stylesheet">
@@ -76,6 +75,7 @@
       <input id="searchBar" type="search" placeholder="Search…" oninput="debounceSearch()" autocomplete="off" spellcheck="false" aria-label="Search products">
       <button type="button" class="x-btn" id="clearBtn" onclick="clearSearch()" aria-label="Clear search">&times;</button>
     </form>
+    <button type="button" class="hdr-theme-btn" id="themeToggleBtn" onclick="toggleDark()" aria-label="Toggle Theme" title="Toggle Dark/Light Mode">🌙</button>
   </div>
 </header>
 
@@ -276,7 +276,7 @@
       </div>
     </div>
     <div class="ft-copy">
-      <span>&copy; 2026 Gizmo Store</span>
+      <span>&copy; <span id="copyYear">2027</span> Gizmo Store</span>
       <span class="ft-copy-sep">|</span>
       <span>Mandalay, Myanmar</span>
       <span class="ft-copy-sep">|</span>
@@ -287,7 +287,6 @@
 
 <div class="fab-group">
   <button type="button" class="fab fab-up" id="fabUp" onclick="window.scrollTo({top:0,behavior:'instant'})" aria-label="Scroll Top">↑</button>
-  <button type="button" class="fab fab-theme" id="fabTheme" onclick="toggleDark()" aria-label="Toggle Theme">🌙</button>
   <button type="button" class="fab fab-msg" onclick="openContact('')" aria-label="Message Us">💬</button>
 </div>
 

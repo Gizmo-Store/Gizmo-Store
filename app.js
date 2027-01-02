@@ -5,6 +5,63 @@
 const fallbackImg = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect width=%27300%27 height=%27300%27 fill=%27transparent%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-weight=%27bold%27 font-size=%2722%27 fill=%27%239ca3af%27%3ENo Image%3C/text%3E%3C/svg%3E";
 const CACHE_KEY = 'gz_cache_v8';
 const DEFAULT_TITLE = 'Gizmo Myanmar';
+const TRACK_EXPIRE_MS = 20 * 24 * 60 * 60 * 1000;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCIGOmt8zpPatkBO4GRqXPBV6YJX8Yqu3I",
+  authDomain: "gizmo-attendance.firebaseapp.com",
+  databaseURL: "https://gizmo-attendance-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "gizmo-attendance",
+  storageBucket: "gizmo-attendance.firebasestorage.app",
+  messagingSenderId: "7806025755",
+  appId: "1:7806025755:web:ed43f9d95ced51f75878be"
+};
+
+let firestoreClientPromise = null;
+function getFirestoreClient() {
+  if (!firestoreClientPromise) {
+    firestoreClientPromise = Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js")
+    ]).then(([appMod, fsMod]) => {
+      const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+      const db = fsMod.getFirestore(app);
+      return {
+        db,
+        collection: fsMod.collection,
+        doc: fsMod.doc,
+        getDoc: fsMod.getDoc,
+        getDocs: fsMod.getDocs
+      };
+    }).catch((err) => {
+      firestoreClientPromise = null;
+      throw err;
+    });
+  }
+  return firestoreClientPromise;
+}
+
+function parseParcelStep(p) {
+  if (p && p.step !== undefined && p.step !== null && String(p.step).trim() !== '' && Number.isFinite(Number(p.step))) {
+    return Math.min(4, Math.max(1, Math.floor(Number(p.step))));
+  }
+  const raw = String((p && p.status) || 's1').trim().toLowerCase();
+  const num = parseInt(raw.replace(/^[sct]/, ''), 10);
+  return Number.isFinite(num) ? Math.min(4, Math.max(1, num)) : 1;
+}
+
+function parseParcelOrigin(p) {
+  const o = String((p && p.origin) || '').trim().toLowerCase();
+  if (['s', 'c', 't'].includes(o)) return o;
+  const raw = String((p && p.status) || 's1').trim().toLowerCase();
+  return ['s', 'c', 't'].includes(raw[0]) ? raw[0] : 's';
+}
+
+function isParcelExpired(p, now = Date.now()) {
+  if (parseParcelStep(p) < 4) return false;
+  const dAt = Number(p && p.deliveredAt);
+  if (!Number.isFinite(dAt) || dAt <= 0) return false;
+  return (now - dAt) >= TRACK_EXPIRE_MS;
+}
 
 let allProducts = [];
 let filteredProducts = [];
@@ -326,8 +383,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   fabUpEl = document.getElementById('fabUp');
   const isDark = document.body.classList.contains('dark');
-  const ft = document.getElementById('fabTheme');
-  if (ft) ft.textContent = isDark ? '☀️' : '🌙';
+  const tb = document.getElementById('themeToggleBtn');
+  if (tb) tb.textContent = isDark ? '☀️' : '🌙';
+
+  const cy = document.getElementById('copyYear');
+  if (cy) cy.textContent = String(Math.max(2027, new Date().getFullYear()));
+
+  // Disable iOS Safari pinch-to-zoom on page
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+    document.addEventListener(evt, (e) => { e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
 
   // Delegate clicks on front-page & related-product cards
   document.addEventListener('click', (e) => {
@@ -421,8 +489,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function applyDark(on) {
   document.body.classList.toggle('dark', on);
-  const ft = document.getElementById('fabTheme');
-  if (ft) ft.textContent = on ? '☀️' : '🌙';
+  const tb = document.getElementById('themeToggleBtn');
+  if (tb) tb.textContent = on ? '☀️' : '🌙';
   const tcMeta = document.getElementById('theme-color-meta');
   if (tcMeta) tcMeta.setAttribute('content', on ? '#0C0F14' : '#FFFFFF');
 }
@@ -523,21 +591,7 @@ async function _runFetchProducts(isBackground = false) {
   }
 
   try {
-    const { initializeApp, getApps, getApp } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js");
-    const { getFirestore, collection, doc, getDoc, getDocs } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js");
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCIGOmt8zpPatkBO4GRqXPBV6YJX8Yqu3I",
-      authDomain: "gizmo-attendance.firebaseapp.com",
-      databaseURL: "https://gizmo-attendance-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "gizmo-attendance",
-      storageBucket: "gizmo-attendance.firebasestorage.app",
-      messagingSenderId: "7806025755",
-      appId: "1:7806025755:web:ed43f9d95ced51f75878be"
-    };
-
-    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const { db, collection, doc, getDoc, getDocs } = await getFirestoreClient();
 
     const missingActiveInCache = Boolean(activeProductId && !findProductById(activeProductId));
     let remoteVersion = null;
@@ -1589,43 +1643,50 @@ async function doTrack() {
   trackBtn.disabled = true;
 
   try {
-    const API_URL = 'https://script.google.com/macros/s/AKfycbz659VRQoUdRfXIEg0denAkFZ-0bYjXIUl5Aoq7YFAXuhZXf4j7lr4Z1apDP8Bqckf_/exec';
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-    let responseText;
+    const { db, doc, getDoc } = await getFirestoreClient();
+    let timeoutId;
+    const timeoutPromise = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => {
+        const err = new Error('Timeout');
+        err.name = 'AbortError';
+        reject(err);
+      }, 15000);
+    });
+
+    let snap;
     try {
-      const response = await fetch(`${API_URL}?phone=${clean}`, { signal: controller.signal });
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      responseText = await response.text();
+      snap = await Promise.race([getDoc(doc(db, 'tracking', clean)), timeoutPromise]);
     } finally {
       clearTimeout(timeoutId);
     }
-    let data;
-    try {
-      data = JSON.parse(responseText);
-    } catch (e) {
-      throw new Error('Server မှ Data ပုံစံမှားယွင်းနေပါသည်။');
+
+    if (!snap.exists()) {
+      toast('ပါဆယ်စာရင်း မတွေ့ရှိပါ။ ဖုန်းနံပါတ် မှားယွင်းနေနိုင်ပါသည်။');
+      return;
     }
 
-    const rows = Array.isArray(data) ? data : (data?.tracking || []);
+    const docData = snap.data() || {};
+    const now = Date.now();
+    const rawParcels = Array.isArray(docData.parcels) ? docData.parcels : [];
+    const rows = rawParcels.filter(p => p && !isParcelExpired(p, now));
+
     if (!rows.length) {
       toast('ပါဆယ်စာရင်း မတွေ့ရှိပါ။ ဖုန်းနံပါတ် မှားယွင်းနေနိုင်ပါသည်။');
       return;
     }
 
+    rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
     const maskedPhone = clean.length >= 8
       ? clean.substring(0, 4) + '****' + clean.substring(clean.length - 3)
       : clean;
 
-    document.getElementById('res-name').innerText = rows[0].name || 'Customer';
+    document.getElementById('res-name').innerText = docData.name || rows[0].name || 'Customer';
     document.getElementById('res-phone').innerText = maskedPhone;
 
     document.getElementById('parcels-wrap').innerHTML = rows.map(r => {
-      let statusRaw = (r.status || 's1').toString().trim().toLowerCase();
-      if (['1', '2', '3', '4'].includes(statusRaw)) statusRaw = 's' + statusRaw;
-
-      const type = ['s', 'c', 't'].includes(statusRaw[0]) ? statusRaw[0] : 's';
-      const step = parseInt(statusRaw.substring(1)) || 1;
+      const type = parseParcelOrigin(r);
+      const step = parseParcelStep(r);
 
       const lbl = type === 's' ? 'Singapore' : type === 'c' ? 'China' : 'Thailand';
       const originFlag = optImg(
@@ -1685,10 +1746,11 @@ async function doTrack() {
     }
 
   } catch (error) {
-    const msg = error.name === 'AbortError'
+    const errMsg = String((error && error.message) || '');
+    const msg = (error && error.name === 'AbortError')
       ? 'ဆာဗာတုံ့ပြန်မှု ကြာမြင့်နေပါသည်။ ခေတ္တစောင့်ပြီး ပြန်စမ်းကြည့်ပါ။'
-      : error.message.includes('Server')
-        ? error.message
+      : (error && error.code === 'permission-denied') || errMsg.toLowerCase().includes('permission')
+        ? 'Tracking စနစ် ပြင်ဆင်နေဆဲဖြစ်ပါသည်။ ခေတ္တစောင့်ပြီး ပြန်စမ်းကြည့်ပါ။'
         : 'ချိတ်ဆက်မှု ပြတ်တောက်သွားပါသည်။ ခေတ္တစောင့်ပြီး ပြန်စမ်းကြည့်ပါ။';
     toast(msg);
   } finally {
