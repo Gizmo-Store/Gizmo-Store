@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Gizmo Store — Admin Panel</title>
+  <link rel="icon" href="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;family=Padauk:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --brand: #B91C1C;
+      --brand-2: #991B1B;
+      --bg: #F3F4F6;
+      --surface: #FFFFFF;
+      --surf2: #F9FAFB;
+      --surf3: #E5E7EB;
+      --text: #111827;
+      --sub: #374151;
+      --muted: #6B7280;
+      --border: rgba(17,24,39,.10);
+      --ok: #15803D; --ok-bg: rgba(22,163,74,.13);
+      --low: #B45309; --low-bg: rgba(245,158,11,.15);
+      --out: #B91C1C; --out-bg: rgba(220,38,38,.13);
+      --r-sm: 8px; --r-md: 14px; --r-lg: 20px;
+      --sh: 0 2px 10px rgba(0,0,0,.06);
+      --ease: cubic-bezier(.16,1,.3,1);
+    }
+    body.dark {
+      color-scheme: dark;
+      --bg: #0C0F14;
+      --surface: #161B24;
+      --surf2: #1E2536;
+      --surf3: #283247;
+      --text: #F1F5F9;
+      --sub: #CBD5E1;
+      --muted: #94A3B8;
+      --border: rgba(255,255,255,.08);
+      --ok: #4ADE80; --ok-bg: rgba(34,197,94,.18);
+      --low: #FCD34D; --low-bg: rgba(245,158,11,.20);
+      --out: #FCA5A5; --out-bg: rgba(239,68,68,.20);
+      --sh: 0 4px 18px rgba(0,0,0,.35);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body {
+      font-family: 'DM Sans', 'Padauk', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.5;
+    }
+    body.locked { overflow: hidden; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    img { display: block; max-width: 100%; }
+
+    /* Toast */
+    #toast-area {
+      position: fixed;
+      top: calc(18px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+      max-width: calc(100vw - 32px);
+    }
+    .tp {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 50px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity .25s, transform .25s var(--ease);
+    }
+    .tp.show { opacity: 1; transform: translateY(0); }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 32px 26px;
+      box-shadow: var(--sh);
+    }
+    .login-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .login-head img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+    .login-head h1 { font-size: 19px; font-weight: 800; color: var(--brand); }
+    .login-head p { font-size: 12.5px; color: var(--muted); }
+    .login-err {
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      background: var(--out-bg);
+      color: var(--out);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Header */
+    .adm-hdr {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--sh);
+      padding-top: env(safe-area-inset-top);
+    }
+    .adm-hdr-in {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .adm-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .adm-brand img { width: 34px; height: 34px; border-radius: 8px; }
+    .adm-brand span { font-weight: 800; font-size: 16px; color: var(--brand); }
+    .adm-brand small { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+    .adm-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surf2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform .15s, border-color .2s, background .2s;
+      min-height: 38px;
+    }
+    .btn:active { transform: scale(.96); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #B91C1C, #991B1B);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(185,28,28,.3);
+    }
+    .btn-danger { color: var(--out); border-color: rgba(220,38,38,.3); background: var(--out-bg); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; min-height: 32px; border-radius: 8px; }
+
+    /* Layout */
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px calc(60px + env(safe-area-inset-bottom)); }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 640px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+      box-shadow: var(--sh);
+    }
+    .stat-card small { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+    .stat-card strong { display: block; font-size: 22px; font-weight: 800; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-group { display: flex; gap: 8px; }
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 50px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+    /* Filter Toolbar */
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 700px) { .toolbar { grid-template-columns: 1.8fr 1fr 1fr; } }
+    .inp, .sel, .txt {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .inp:focus, .sel:focus, .txt:focus { border-color: var(--brand); }
+    .txt { min-height: 110px; resize: vertical; line-height: 1.65; }
+
+    /* Product List */
+    .prod-list { display: flex; flex-direction: column; gap: 10px; }
+    .prod-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 12px;
+      align-items: center;
+      box-shadow: var(--sh);
+    }
+    @media (min-width: 760px) {
+      .prod-row { grid-template-columns: 68px 1.6fr auto auto; gap: 16px; padding: 12px 16px; }
+    }
+    .prod-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--surf2);
+      border: 1px solid var(--border);
+    }
+    .prod-meta { min-width: 0; }
+    .prod-title { font-size: 14.5px; font-weight: 800; line-height: 1.35; word-break: break-word; }
+    .prod-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      font-size: 12.5px;
+    }
+    .prod-price { font-weight: 800; color: var(--brand); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 50px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--surf2);
+      color: var(--sub);
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.low { background: var(--low-bg); color: var(--low); }
+    .pill.out { background: var(--out-bg); color: var(--out); }
+
+    .stock-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surf2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+    @media (min-width: 760px) { .stock-ctrl { grid-column: auto; } }
+    .stock-ctrl button {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .stock-ctrl .stk-val {
+      min-width: 58px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 0 4px;
+    }
+    .row-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      grid-column: 1 / -1;
+    }
+    @media (min-width: 760px) { .row-btns { grid-column: auto; justify-content: flex-end; } }
+
+    /* Sliders */
+    .slider-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 700px) { .slider-grid { grid-template-columns: repeat(2, 1fr); } }
+    .sl-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      box-shadow: var(--sh);
+    }
+    .sl-card.is-first { border-color: var(--brand); }
+    .sl-card img { width: 100%; aspect-ratio: 16/7; object-fit: cover; background: var(--surf2); }
+    .sl-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15,20,28,.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 50px;
+      letter-spacing: .3px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .sl-card.is-first .sl-badge { background: var(--brand); }
+    .sl-body { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .sl-body small { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sl-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(0,0,0,.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+    .modal.open { opacity: 1; visibility: visible; pointer-events: auto; }
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      max-height: 92dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 22px 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.35);
+    }
+    .modal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-hdr h2 { font-size: 18px; font-weight: 800; }
+    .x-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surf2);
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+    .field .hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .row-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 520px) { .row-2 { grid-template-columns: 1fr 1fr; } }
+
+    /* Multi-image builder */
+    .img-add-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .img-add-bar input { flex: 1; min-width: 200px; }
+    .img-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .img-tile {
+      position: relative;
+      background: var(--surf2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .img-tile.is-main { border-color: var(--brand); }
+    .img-tile img { width: 100%; aspect-ratio: 1/1; object-fit: cover; background: var(--surf2); }
+    .img-tile-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 50px;
+    }
+    .img-tile-bar {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px;
+      gap: 3px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .img-tile-bar button {
+      flex: 1;
+      border: none;
+      background: var(--surf2);
+      border-radius: 6px;
+      padding: 4px 0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .img-tile-bar .del-i { color: var(--out); }
+
+    /* Specs builder */
+    .spec-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .empty-box {
+      text-align: center;
+      padding: 50px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<script>
+  try {
+    if (localStorage.getItem('gz_dark') === '1' || (!localStorage.getItem('gz_dark') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.body.classList.add('dark');
+    }
+  } catch (e) {}
+</script>
+
+<div id="toast-area"></div>
+
+<!-- ── Login View ── -->
+<section id="login-view" class="login-wrap">
+  <form class="login-card" id="loginForm">
+    <div class="login-head">
+      <img src="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg?tr=w-120,f-auto,q-80" alt="Gizmo">
+      <div>
+        <h1>Gizmo Admin</h1>
+        <p>Sign in to manage products, stock &amp; sliders</p>
+      </div>
+    </div>
+    <div id="loginErr" class="login-err" hidden></div>
+    <div class="field">
+      <label for="loginEmail">Admin Email</label>
+      <input id="loginEmail" class="inp" type="email" required autocomplete="username" placeholder="admin@gmail.com">
+    </div>
+    <div class="field">
+      <label for="loginPass">Password</label>
+      <input id="loginPass" class="inp" type="password" required autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <button type="submit" id="loginBtn" class="btn btn-primary" style="width:100%; margin-top:4px;">Sign In</button>
+    <div style="text-align:center; margin-top:16px;">
+      <a href="index.html" style="font-size:13px; color:var(--muted); text-decoration:none; font-weight:600;">← Back to Storefront</a>
+    </div>
+  </form>
+</section>
+
+<!-- ── Admin Dashboard View ── -->
+<div id="app-view" hidden>
+  <header class="adm-hdr">
+    <div class="adm-hdr-in">
+      <div class="adm-brand">
+        <img src="https://ik.imagekit.io/pbxb591q4z/Gizmo%20website/Done%20jpg%20logo.jpg?tr=w-120,f-auto,q-80" alt="Gizmo">
+        <span>Gizmo Admin</span>
+        <small id="adminEmailLbl"></small>
+      </div>
+      <div class="adm-actions">
+        <a href="https://imagekit.io/dashboard/media-library" target="_blank" rel="noopener noreferrer" class="btn btn-sm" title="Open ImageKit Media Library">🖼️ ImageKit ↗</a>
+        <button type="button" class="btn btn-sm" id="forceSyncBtn" title="Push latest catalog signal to website visitors">🔄 Sync Live</button>
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Store ↗</a>
+        <button type="button" class="btn btn-sm" id="themeBtn" aria-label="Toggle Theme">🌙</button>
+        <button type="button" class="btn btn-sm btn-danger" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="stats">
+      <div class="stat-card"><small>Total Products</small><strong id="stTotal">0</strong></div>
+      <div class="stat-card"><small>In Stock</small><strong id="stIn" style="color:var(--ok);">0</strong></div>
+      <div class="stat-card"><small>Low Stock (1–5)</small><strong id="stLow" style="color:var(--low);">0</strong></div>
+      <div class="stat-card"><small>Out of Stock</small><strong id="stOut" style="color:var(--out);">0</strong></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab-group">
+        <button type="button" class="tab-btn on" id="tabBtnProducts">📦 Products</button>
+        <button type="button" class="tab-btn" id="tabBtnSliders">🖼️ Promo Sliders</button>
+      </div>
+      <div class="tab-group">
+        <button type="button" class="btn btn-primary" id="addProdBtn">+ Add Product</button>
+        <button type="button" class="btn btn-primary" id="addSliderBtn" hidden>+ Add Slider</button>
+      </div>
+    </div>
+
+    <!-- Products Panel -->
+    <section id="panelProducts">
+      <div class="toolbar">
+        <input id="admSearch" class="inp" type="search" placeholder="Search products by title or ID…">
+        <select id="admCatFilter" class="sel">
+          <option value="all">All Categories</option>
+          <option value="accessories">Accessories &amp; Gadgets</option>
+          <option value="home">Home Appliances</option>
+        </select>
+        <select id="admStockFilter" class="sel">
+          <option value="all">All Stock Status</option>
+          <option value="in">In Stock (&gt; 0)</option>
+          <option value="low">Low Stock (1–5)</option>
+          <option value="out">Out of Stock (0)</option>
+          <option value="unset">Stock Not Set</option>
+        </select>
+      </div>
+      <div id="prodList" class="prod-list"></div>
+    </section>
+
+    <!-- Sliders Panel -->
+    <section id="panelSliders" hidden>
+      <div id="sliderList" class="slider-grid"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ── Add / Edit Product Modal ── -->
+<div id="prodModal" class="modal" role="dialog" aria-modal="true" aria-label="Product Editor">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h2 id="prodModalTitle">Add New Product</h2>
+      <button type="button" class="x-close" id="closeProdModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="prodForm">
+      <input type="hidden" id="fEditId">
+
+      <div class="field">
+        <label for="fTitle">Product Name *</label>
+        <input id="fTitle" class="inp" type="text" required placeholder="e.g. Anker Prime 160W Charger">
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="fBrand">Category *</label>
+          <select id="fBrand" class="sel">
+            <option value="accessories">Accessories &amp; Gadgets</option>
+            <option value="home">Home Appliances</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fPrice">Price *</label>
+          <input id="fPrice" class="inp" type="text" required placeholder="e.g. 315,000 MMK">
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="fStock">In-Stock Qty (Number)</label>
+          <input id="fStock" class="inp" type="number" min="0" step="1" placeholder="e.g. 12 (0 = Out of Stock)">
+          <div class="hint">အလွတ်ထားရင် Stock badge မပြပါ။ 0 ထည့်ရင် Out of Stock ပြပါမည်။</div>
+        </div>
+        <div class="field">
+          <label for="fOrder">Display Order (Optional)</label>
+          <input id="fOrder" class="inp" type="number" min="0" step="1" placeholder="1, 2, 3... (အလွတ် = အသစ်ဆုံးအပေါ်)">
+        </div>
+      </div>
+
+      <div class="field" id="docIdField">
+        <label for="fDocId">Product URL ID (Auto-generated)</label>
+        <input id="fDocId" class="inp" type="text" placeholder="Auto from Product Name">
+        <div class="hint">Share link မှာ ပေါ်မယ့် ID ဖြစ်ပါတယ် (Edit လုပ်ချိန် Link မပျက်အောင် အသေထားပါမည်)။</div>
+      </div>
+
+      <!-- Multi-Image Manager (ImageKit URLs) -->
+      <div class="field">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <label for="fImgUrlInput" style="margin:0;">Product Photos (1st Photo = Front Page Main Photo)</label>
+          <a href="https://imagekit.io/dashboard/media-library" target="_blank" rel="noopener noreferrer" class="btn btn-sm">🖼️ ImageKit ↗</a>
+        </div>
+        <div class="img-add-bar">
+          <input id="fImgUrlInput" class="inp" type="text" placeholder="Paste ImageKit URL (comma ခြားပြီး ပုံအများကြီး ထည့်နိုင်)…">
+          <button type="button" class="btn" id="addImgUrlBtn">+ Add URL</button>
+        </div>
+        <div class="hint">ImageKit Media Library မှ ပုံ URL ကို Copy ကူးပြီး Paste ချပါ။ ← / → ဖြင့် ပုံအစီအစဉ် ပြောင်းနိုင်ပါသည်။</div>
+        <div id="imgPreviewGrid" class="img-preview-grid"></div>
+      </div>
+
+      <!-- Specifications Builder -->
+      <div class="field">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <label style="margin:0;">Specifications Table (Optional)</label>
+          <button type="button" class="btn btn-sm" id="addSpecBtn">+ Add Spec Row</button>
+        </div>
+        <div id="specsRows"></div>
+      </div>
+
+      <!-- Description -->
+      <div class="field">
+        <label for="fDesc">Description</label>
+        <textarea id="fDesc" class="txt" placeholder="Product features, details, warranty info…"></textarea>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancelProdBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveProdBtn">Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Add Slider Modal ── -->
+<div id="sliderModal" class="modal" role="dialog" aria-modal="true" aria-label="Add Slider">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-hdr">
+      <h2>Add Promo Slider</h2>
+      <button type="button" class="x-close" id="closeSliderModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="sliderForm">
+      <div class="field">
+        <label for="sDesktop">Desktop Banner ImageKit URL *</label>
+        <input id="sDesktop" class="inp" type="url" required placeholder="https://ik.imagekit.io/... (1920x720)">
+      </div>
+      <div class="field">
+        <label for="sMobile">Mobile Banner ImageKit URL (Optional)</label>
+        <input id="sMobile" class="inp" type="url" placeholder="https://ik.imagekit.io/... (16:9 — blank uses Desktop)">
+      </div>
+      <div class="field">
+        <label for="sOrder">Display Order (Optional)</label>
+        <input id="sOrder" class="inp" type="number" min="1" step="1" placeholder="1, 2, 3... (အလွတ် = နောက်ဆုံးမှာ ထည့်မည်)">
+        <div class="hint">ထည့်ပြီးနောက် ← / → ခလုတ်များဖြင့်လည်း စိတ်ကြိုက် ပြန်စီနိုင်ပါသည်။</div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancelSliderBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveSliderBtn">Add Slider</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+  import { getFirestore, collection, doc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCIGOmt8zpPatkBO4GRqXPBV6YJX8Yqu3I",
+    authDomain: "gizmo-attendance.firebaseapp.com",
+    databaseURL: "https://gizmo-attendance-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "gizmo-attendance",
+    storageBucket: "gizmo-attendance.firebasestorage.app",
+    messagingSenderId: "7806025755",
+    appId: "1:7806025755:web:ed43f9d95ced51f75878be"
+  };
+
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const fallbackImg = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27 viewBox=%270 0 200 200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%231e2536%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2716%27 fill=%27%2394a3b8%27%3ENo Image%3C/text%3E%3C/svg%3E";
+
+  let products = [];
+  let sliders = [];
+  let formImages = [];
+  let isReorderingSliders = false;
+  let lastAdminModalFocus = null;
+
+  function restoreAdminFocus() {
+    const el = lastAdminModalFocus;
+    lastAdminModalFocus = null;
+    if (el && typeof el.focus === 'function' && document.contains(el)) {
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    }
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => (t ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+  function optImg(url, width = 300) {
+    if (typeof url !== 'string' || !url.includes('ik.imagekit.io') || url.includes('tr=')) return url || fallbackImg;
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}tr=w-${width},f-auto,q-80`;
+  }
+
+  function toast(msg, ok = true) {
+    const area = $('toast-area');
+    const el = document.createElement('div');
+    el.className = 'tp';
+    el.textContent = `${ok ? '✅' : '⚠️'} ${msg}`;
+    area.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 300);
+    }, 3400);
+  }
+
+  function getProductImages(item) {
+    if (!item || typeof item !== 'object') return [];
+    const seen = new Set();
+    const list = [];
+    const push = (raw) => {
+      if (typeof raw !== 'string') return;
+      const c = raw.trim();
+      if (!c || seen.has(c)) return;
+      seen.add(c);
+      list.push(c);
+    };
+    if (typeof item.img === 'string') push(item.img);
+    if (Array.isArray(item.images)) {
+      item.images.forEach(push);
+    } else if (typeof item.images === 'string' && item.images.trim()) {
+      splitUrlInput(item.images).forEach(push);
+    }
+    return list;
+  }
+
+  function getStockVal(item) {
+    if (item.stock === undefined || item.stock === null || String(item.stock).trim() === '') return null;
+    const n = Number(item.stock);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+  }
+
+  function slugifyId(title) {
+    const clean = String(title || '').trim().replace(/[\/\\#?%]+/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
+    return clean || ('product-' + Date.now());
+  }
+
+  function isValidHttpsUrl(str) {
+    try {
+      const parsed = new URL(str);
+      return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function splitUrlInput(raw) {
+    const lines = String(raw || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const parts = [];
+    lines.forEach(line => {
+      line.split(/,\s*(?=https?:\/\/)|,\s+/i).forEach(p => {
+        const c = p.trim().replace(/^,+|,+$/g, '');
+        if (c) parts.push(c);
+      });
+    });
+    return parts;
+  }
+
+  function parseAndAddUrls(raw) {
+    const parts = splitUrlInput(raw);
+    let added = 0;
+    let duplicates = 0;
+    const invalidUrls = [];
+    parts.forEach(u => {
+      if (isValidHttpsUrl(u)) {
+        if (!formImages.includes(u)) {
+          formImages.push(u);
+          added++;
+        } else {
+          duplicates++;
+        }
+      } else {
+        invalidUrls.push(u);
+      }
+    });
+    return { added, duplicates, invalid: invalidUrls.length, invalidUrls };
+  }
+
+  async function bumpCatalogVersion() {
+    await setDoc(doc(db, 'meta', 'catalog'), { updatedAt: Date.now() }, { merge: true });
+  }
+
+  async function syncAndNotify(successMsg) {
+    try {
+      await bumpCatalogVersion();
+      toast(successMsg, true);
+    } catch (err) {
+      console.error('meta/catalog sync failed:', err);
+      toast(`${successMsg} — သို့သော် meta/catalog sync မဖြစ်ပါ (Firestore Rules စစ်ပေးပါ)`, false);
+    }
+  }
+
+  async function finishMutation(successMsg) {
+    let synced = true;
+    try {
+      await bumpCatalogVersion();
+    } catch (err) {
+      console.error('meta/catalog sync failed:', err);
+      synced = false;
+    }
+    const loaded = await loadAllData(true);
+    if (synced && loaded) {
+      toast(successMsg, true);
+    } else if (!synced && loaded) {
+      toast(`${successMsg} — သို့သော် meta/catalog sync မဖြစ်ပါ (Firestore Rules စစ်ပေးပါ)`, false);
+    } else if (synced && !loaded) {
+      toast(`${successMsg} — သို့သော် စာရင်းပြန်ဖတ်မရပါ (စာမျက်နှာ Refresh လုပ်ပေးပါ)`, false);
+    } else {
+      toast(`${successMsg} — သို့သော် sync နှင့် စာရင်းပြန်ဖတ်ခြင်း မအောင်မြင်ပါ`, false);
+    }
+  }
+
+  // ── Theme Toggle ──
+  function syncThemeBtn() {
+    $('themeBtn').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+  }
+  syncThemeBtn();
+  $('themeBtn').addEventListener('click', () => {
+    const dark = !document.body.classList.contains('dark');
+    document.body.classList.toggle('dark', dark);
+    try { localStorage.setItem('gz_dark', dark ? '1' : '0'); } catch (e) {}
+    syncThemeBtn();
+  });
+
+  // ── Keyboard Escape closes open modals ──
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if ($('prodModal').classList.contains('open')) closeProdModal();
+      else if ($('sliderModal').classList.contains('open')) closeSliderModal();
+    }
+  });
+
+  // ── Auth State ──
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      $('login-view').hidden = true;
+      $('app-view').hidden = false;
+      $('adminEmailLbl').textContent = user.email || '';
+      loadAllData();
+    } else {
+      $('app-view').hidden = true;
+      $('login-view').hidden = false;
+    }
+  });
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('loginErr');
+    errEl.hidden = true;
+    const btn = $('loginBtn');
+    btn.disabled = true;
+    btn.textContent = 'Signing in...';
+    try {
+      await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPass').value);
+      $('loginPass').value = '';
+    } catch (err) {
+      errEl.textContent = 'Login failed: Email သို့မဟုတ် Password မှားယွင်းနေပါသည်။';
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', async () => {
+    await signOut(auth);
+    toast('Logged out');
+  });
+
+  $('forceSyncBtn').addEventListener('click', async () => {
+    const btn = $('forceSyncBtn');
+    btn.disabled = true;
+    try {
+      await bumpCatalogVersion();
+      const loaded = await loadAllData();
+      if (loaded) {
+        toast('Website catalog version synced!');
+      }
+    } catch (e) {
+      toast('Sync failed: Firestore Rules တွင် meta/catalog ရေးခွင့် စစ်ပေးပါ', false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ── Tabs ──
+  $('tabBtnProducts').addEventListener('click', () => {
+    $('tabBtnProducts').classList.add('on');
+    $('tabBtnSliders').classList.remove('on');
+    $('panelProducts').hidden = false;
+    $('panelSliders').hidden = true;
+    $('addProdBtn').hidden = false;
+    $('addSliderBtn').hidden = true;
+  });
+  $('tabBtnSliders').addEventListener('click', () => {
+    $('tabBtnSliders').classList.add('on');
+    $('tabBtnProducts').classList.remove('on');
+    $('panelSliders').hidden = false;
+    $('panelProducts').hidden = true;
+    $('addSliderBtn').hidden = false;
+    $('addProdBtn').hidden = true;
+  });
+
+  // ── Load Data ──
+  async function loadAllData(silent = false) {
+    try {
+      const [pSnap, sSnap] = await Promise.all([
+        getDocs(collection(db, 'products')),
+        getDocs(collection(db, 'sliders'))
+      ]);
+
+      products = [];
+      pSnap.forEach(d => products.push({ ...d.data(), id: d.id }));
+      products.sort((a, b) => {
+        const parseOrder = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v))) ? Number(v) : 99999;
+        const oA = parseOrder(a.order), oB = parseOrder(b.order);
+        if (oA !== oB) return oA - oB;
+        const getT = (t) => t ? (t.seconds ? t.seconds * 1000 : new Date(t).getTime() || 0) : 0;
+        const tA = getT(a.createdAt), tB = getT(b.createdAt);
+        if (tA !== tB) return tB - tA;
+        return String(a.title || '').localeCompare(String(b.title || ''));
+      });
+
+      sliders = [];
+      sSnap.forEach(d => sliders.push({ ...d.data(), id: d.id }));
+      sliders.sort((a, b) => {
+        const parseOrder = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v))) ? Number(v) : 99999;
+        const oA = parseOrder(a.order), oB = parseOrder(b.order);
+        if (oA !== oB) return oA - oB;
+        const getT = (t) => t ? (t.seconds ? t.seconds * 1000 : new Date(t).getTime() || 0) : 0;
+        const tA = getT(a.createdAt), tB = getT(b.createdAt);
+        if (tA !== tB) return tB - tA;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+
+      renderStats();
+      renderProducts();
+      renderSliders();
+      return true;
+    } catch (e) {
+      if (!silent) toast('Error loading Firestore: ' + e.message, false);
+      else console.error('Error loading Firestore:', e);
+      return false;
+    }
+  }
+
+  function renderStats() {
+    let inC = 0, lowC = 0, outC = 0;
+    products.forEach(p => {
+      const s = getStockVal(p);
+      if (s === 0) outC++;
+      else if (s !== null && s <= 5) { inC++; lowC++; }
+      else if (s !== null && s > 5) inC++;
+    });
+    $('stTotal').textContent = products.length;
+    $('stIn').textContent = inC;
+    $('stLow').textContent = lowC;
+    $('stOut').textContent = outC;
+  }
+
+  // ── Render Products ──
+  function renderProducts() {
+    const q = $('admSearch').value.toLowerCase().trim();
+    const cat = $('admCatFilter').value;
+    const sf = $('admStockFilter').value;
+
+    const list = products.filter(p => {
+      const brand = String(p.brand || '').toLowerCase().trim();
+      const title = String(p.title || '').toLowerCase();
+      const id = String(p.id || '').toLowerCase();
+      if (cat !== 'all' && brand !== cat) return false;
+      if (q && !title.includes(q) && !id.includes(q)) return false;
+      const stk = getStockVal(p);
+      if (sf === 'in' && (stk === null || stk <= 0)) return false;
+      if (sf === 'low' && (stk === null || stk < 1 || stk > 5)) return false;
+      if (sf === 'out' && stk !== 0) return false;
+      if (sf === 'unset' && stk !== null) return false;
+      return true;
+    });
+
+    const wrap = $('prodList');
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty-box">No products match this filter.</div>';
+      return;
+    }
+
+    wrap.innerHTML = list.map(p => {
+      const imgs = getProductImages(p);
+      const thumb = esc(optImg(imgs[0], 180));
+      const stk = getStockVal(p);
+      const stkCls = stk === null ? '' : (stk === 0 ? 'out' : (stk <= 5 ? 'low' : 'ok'));
+      const stkTxt = stk === null ? 'Not Set' : (stk === 0 ? 'Out: 0' : `Stock: ${stk}`);
+      const catLbl = String(p.brand || '').toLowerCase() === 'home' ? 'Home' : 'Accessories';
+      const specCount = (p.specs && typeof p.specs === 'object') ? Object.keys(p.specs).length : 0;
+
+      return `<div class="prod-row" data-id="${esc(p.id)}">
+        <img class="prod-thumb" src="${thumb}" alt="" onerror="this.onerror=null;this.src='${fallbackImg}';">
+        <div class="prod-meta">
+          <div class="prod-title">${esc(p.title || '(Untitled)')}</div>
+          <div class="prod-sub">
+            <span class="prod-price">${esc(p.price || '-')}</span>
+            <span class="pill">${esc(catLbl)}</span>
+            <span class="pill">${imgs.length} photo${imgs.length === 1 ? '' : 's'}</span>
+            ${specCount ? `<span class="pill">${specCount} specs</span>` : ''}
+            ${p.order !== undefined && p.order !== '' && p.order !== null ? `<span class="pill">#${esc(p.order)}</span>` : ''}
+          </div>
+        </div>
+        <div class="stock-ctrl">
+          <button type="button" data-act="stk-dec" aria-label="Decrease stock">−</button>
+          <span class="stk-val pill ${stkCls}">${stkTxt}</span>
+          <button type="button" data-act="stk-inc" aria-label="Increase stock">+</button>
+        </div>
+        <div class="row-btns">
+          <button type="button" class="btn btn-sm" data-act="copy-link" title="Copy Share Link">🔗</button>
+          <button type="button" class="btn btn-sm" data-act="edit">✏️ Edit</button>
+          <button type="button" class="btn btn-sm btn-danger" data-act="delete">🗑️</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  $('admSearch').addEventListener('input', renderProducts);
+  $('admCatFilter').addEventListener('change', renderProducts);
+  $('admStockFilter').addEventListener('change', renderProducts);
+
+  $('prodList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const row = btn.closest('.prod-row');
+    const id = row ? row.dataset.id : '';
+    const item = products.find(p => p.id === id);
+    if (!item) return;
+
+    const act = btn.dataset.act;
+    if (act === 'edit') {
+      openProdModal(item);
+    } else if (act === 'copy-link') {
+      const cleanHref = window.location.href.split('#')[0].split('?')[0];
+      const base = window.location.protocol === 'file:'
+        ? cleanHref.replace(/admin(\.html)?$/i, 'index.html')
+        : cleanHref.replace(/admin(\.html)?$/i, '');
+      const link = `${base}#product/${encodeURIComponent(item.id)}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        toast('Product link copied!');
+      } catch (err) {
+        window.prompt('Copy product link:', link);
+      }
+    } else if (act === 'stk-dec' || act === 'stk-inc') {
+      const cur = getStockVal(item);
+      const next = act === 'stk-inc' ? (cur === null ? 1 : cur + 1) : Math.max(0, (cur === null ? 0 : cur - 1));
+      const rowStkBtns = row ? Array.from(row.querySelectorAll('.stock-ctrl button')) : [btn];
+      rowStkBtns.forEach(b => { b.disabled = true; });
+      try {
+        await updateDoc(doc(db, 'products', item.id), { stock: next });
+        item.stock = next;
+        renderStats();
+        renderProducts();
+        await syncAndNotify(`Stock updated to ${next}`);
+      } catch (err) {
+        toast('Stock update failed: ' + err.message, false);
+      } finally {
+        rowStkBtns.forEach(b => { b.disabled = false; });
+      }
+    } else if (act === 'delete') {
+      if (!window.confirm(`"${item.title}" ကို အပြီးဖျက်မှာ သေချာပါသလား?`)) return;
+      btn.disabled = true;
+      try {
+        await deleteDoc(doc(db, 'products', item.id));
+        products = products.filter(p => p.id !== item.id);
+        renderStats();
+        renderProducts();
+        await syncAndNotify('Product deleted');
+      } catch (err) {
+        toast('Delete failed: ' + err.message, false);
+        btn.disabled = false;
+      }
+    }
+  });
+
+  // ── Product Editor Modal ──
+  function openProdModal(item = null) {
+    $('prodForm').reset();
+    $('specsRows').innerHTML = '';
+    formImages = [];
+
+    if (item) {
+      $('prodModalTitle').textContent = 'Edit Product';
+      $('fEditId').value = item.id;
+      $('fTitle').value = item.title || '';
+      $('fBrand').value = String(item.brand || 'accessories').toLowerCase().trim() === 'home' ? 'home' : 'accessories';
+      $('fPrice').value = item.price || '';
+      const stk = getStockVal(item);
+      $('fStock').value = stk === null ? '' : String(stk);
+      $('fOrder').value = (item.order !== undefined && item.order !== null && item.order !== '') ? String(item.order) : '';
+      $('fDocId').value = item.id;
+      $('fDocId').readOnly = true;
+      $('fDesc').value = item.desc || '';
+      formImages = getProductImages(item);
+
+      if (item.specs && typeof item.specs === 'object' && !Array.isArray(item.specs)) {
+        Object.entries(item.specs).forEach(([k, v]) => addSpecRow(k, v));
+      }
+    } else {
+      $('prodModalTitle').textContent = 'Add New Product';
+      $('fEditId').value = '';
+      $('fDocId').readOnly = false;
+      $('fDocId').value = '';
+    }
+
+    renderFormImages();
+    lastAdminModalFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    $('prodModal').classList.add('open');
+    document.body.classList.add('locked');
+    setTimeout(() => { if ($('prodModal').classList.contains('open')) $('fTitle').focus(); }, 60);
+  }
+
+  function closeProdModal() {
+    $('prodModal').classList.remove('open');
+    if (!$('sliderModal').classList.contains('open')) document.body.classList.remove('locked');
+    restoreAdminFocus();
+  }
+
+  $('addProdBtn').addEventListener('click', () => openProdModal(null));
+  $('closeProdModal').addEventListener('click', closeProdModal);
+  $('cancelProdBtn').addEventListener('click', closeProdModal);
+  $('prodModal').addEventListener('click', (e) => { if (e.target === $('prodModal')) closeProdModal(); });
+
+  $('fTitle').addEventListener('input', () => {
+    if (!$('fEditId').value) {
+      $('fDocId').value = slugifyId($('fTitle').value);
+    }
+  });
+
+  // Multi-Image Manager
+  function renderFormImages() {
+    const grid = $('imgPreviewGrid');
+    if (!formImages.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1; font-size:12.5px; color:var(--muted); padding:10px 0;">No photos added yet.</div>';
+      return;
+    }
+    grid.innerHTML = formImages.map((url, idx) => `
+      <div class="img-tile ${idx === 0 ? 'is-main' : ''}" data-idx="${idx}">
+        ${idx === 0 ? '<span class="img-tile-badge">MAIN</span>' : ''}
+        <img src="${esc(optImg(url, 220))}" alt="" onerror="this.onerror=null;this.src='${fallbackImg}';">
+        <div class="img-tile-bar">
+          <button type="button" data-iact="left" ${idx === 0 ? 'disabled' : ''} title="Move Left">←</button>
+          <button type="button" data-iact="right" ${idx === formImages.length - 1 ? 'disabled' : ''} title="Move Right">→</button>
+          <button type="button" class="del-i" data-iact="del" title="Remove">✕</button>
+        </div>
+      </div>`).join('');
+  }
+
+  $('fImgUrlInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('addImgUrlBtn').click();
+    }
+  });
+
+  $('addImgUrlBtn').addEventListener('click', () => {
+    const raw = $('fImgUrlInput').value.trim();
+    if (!raw) return;
+    const { added, duplicates, invalid, invalidUrls } = parseAndAddUrls(raw);
+    if (added > 0) {
+      renderFormImages();
+    }
+    if (invalid > 0) {
+      $('fImgUrlInput').value = invalidUrls.join(', ');
+      toast('Image URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
+    } else if (added > 0) {
+      $('fImgUrlInput').value = '';
+    } else if (duplicates > 0) {
+      $('fImgUrlInput').value = '';
+      toast('ဒီပုံ URL ကို ထည့်ပြီးသား ဖြစ်ပါသည်', false);
+    }
+  });
+
+  $('imgPreviewGrid').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-iact]');
+    if (!btn) return;
+    const idx = Number(btn.closest('.img-tile').dataset.idx);
+    const act = btn.dataset.iact;
+    if (act === 'del') {
+      formImages.splice(idx, 1);
+    } else if (act === 'left' && idx > 0) {
+      [formImages[idx - 1], formImages[idx]] = [formImages[idx], formImages[idx - 1]];
+    } else if (act === 'right' && idx < formImages.length - 1) {
+      [formImages[idx + 1], formImages[idx]] = [formImages[idx], formImages[idx + 1]];
+    }
+    renderFormImages();
+  });
+
+  // Specs Rows Builder
+  function addSpecRow(key = '', val = '') {
+    const row = document.createElement('div');
+    row.className = 'spec-row';
+    row.innerHTML = `
+      <input class="inp sp-k" type="text" placeholder="Spec Name (e.g. Output)" value="${esc(key)}">
+      <input class="inp sp-v" type="text" placeholder="Value (e.g. 160W)" value="${esc(val)}">
+      <button type="button" class="btn btn-sm btn-danger" aria-label="Remove spec">✕</button>`;
+    row.querySelector('button').addEventListener('click', () => row.remove());
+    $('specsRows').appendChild(row);
+  }
+  $('addSpecBtn').addEventListener('click', () => addSpecRow());
+
+  // Save Product
+  $('prodForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const editId = $('fEditId').value.trim();
+    const title = $('fTitle').value.trim();
+    const brand = $('fBrand').value;
+    const price = $('fPrice').value.trim();
+    const desc = $('fDesc').value.trim();
+
+    if (!title || !price) {
+      toast('Product Name နှင့် Price ထည့်ပေးပါ', false);
+      return;
+    }
+
+    // Include any URL(s) still sitting in input box
+    const pendingRaw = $('fImgUrlInput').value.trim();
+    if (pendingRaw) {
+      const { added, invalid, invalidUrls } = parseAndAddUrls(pendingRaw);
+      if (added > 0) renderFormImages();
+      if (invalid > 0) {
+        $('fImgUrlInput').value = invalidUrls.join(', ');
+        toast('Photo URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
+        return;
+      }
+      $('fImgUrlInput').value = '';
+    }
+
+    const specs = {};
+    document.querySelectorAll('#specsRows .spec-row').forEach(r => {
+      const k = r.querySelector('.sp-k').value.trim();
+      const v = r.querySelector('.sp-v').value.trim();
+      if (k && v) specs[k] = v;
+    });
+
+    const payload = {
+      title,
+      brand,
+      price,
+      desc,
+      img: formImages[0] || '',
+      images: formImages.slice(),
+      specs
+    };
+
+    const stockRaw = $('fStock').value.trim();
+    if (stockRaw !== '') {
+      const n = Math.max(0, Math.floor(Number(stockRaw)));
+      if (Number.isFinite(n)) payload.stock = n;
+    } else {
+      payload.stock = null;
+    }
+
+    const orderRaw = $('fOrder').value.trim();
+    if (orderRaw !== '') {
+      const n = Math.floor(Number(orderRaw));
+      if (Number.isFinite(n)) payload.order = n;
+    } else {
+      payload.order = null;
+    }
+
+    const saveBtn = $('saveProdBtn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
+    try {
+      let msg;
+      if (editId) {
+        await updateDoc(doc(db, 'products', editId), payload);
+        msg = 'Product updated!';
+      } else {
+        const baseDocId = slugifyId($('fDocId').value.trim() || title);
+        let docId = baseDocId;
+        let suffix = 1;
+        while (products.some(p => p.id === docId)) {
+          docId = `${baseDocId}-${Date.now().toString().slice(-4)}${suffix > 1 ? '-' + suffix : ''}`;
+          suffix++;
+        }
+        payload.createdAt = serverTimestamp();
+        await setDoc(doc(db, 'products', docId), payload);
+        msg = 'New product added!';
+      }
+      closeProdModal();
+      await finishMutation(msg);
+    } catch (err) {
+      toast('Save failed: ' + err.message, false);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Product';
+    }
+  });
+
+  // ── Sliders Panel ──
+  function renderSliders() {
+    const wrap = $('sliderList');
+    if (!sliders.length) {
+      wrap.innerHTML = '<div class="empty-box" style="grid-column:1/-1;">No promo sliders yet.</div>';
+      return;
+    }
+    wrap.innerHTML = sliders.map((s, idx) => `
+      <div class="sl-card ${idx === 0 ? 'is-first' : ''}" data-id="${esc(s.id)}">
+        <span class="sl-badge">#${idx + 1}${idx === 0 ? ' · FIRST' : ''}</span>
+        <img src="${esc(optImg(s.desktop || s.mobile, 800))}" alt="Slider ${idx + 1}" onerror="this.onerror=null;this.src='${fallbackImg}';">
+        <div class="sl-body">
+          <small title="${esc(s.desktop || s.mobile || s.id)}">${esc(s.desktop || s.mobile || s.id)}</small>
+          <div class="sl-actions">
+            <button type="button" class="btn btn-sm" data-sact="left" ${idx === 0 ? 'disabled' : ''} title="Move Earlier" aria-label="Move slider earlier">←</button>
+            <button type="button" class="btn btn-sm" data-sact="right" ${idx === sliders.length - 1 ? 'disabled' : ''} title="Move Later" aria-label="Move slider later">→</button>
+            <button type="button" class="btn btn-sm btn-danger" data-sact="del" title="Delete Slider" aria-label="Delete slider">🗑️</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  $('sliderList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-sact]');
+    if (!btn || btn.disabled) return;
+    const card = btn.closest('.sl-card');
+    const id = card ? card.dataset.id : '';
+    const act = btn.dataset.sact;
+    const idx = sliders.findIndex(s => s.id === id);
+    if (idx === -1) return;
+
+    if (act === 'left' || act === 'right') {
+      if (isReorderingSliders) return;
+      const targetIdx = act === 'left' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= sliders.length) return;
+
+      isReorderingSliders = true;
+      const allBtns = Array.from($('sliderList').querySelectorAll('button[data-sact]'));
+      allBtns.forEach(b => { b.disabled = true; });
+
+      const nextSliders = sliders.slice();
+      [nextSliders[idx], nextSliders[targetIdx]] = [nextSliders[targetIdx], nextSliders[idx]];
+
+      try {
+        const batch = writeBatch(db);
+        let changed = 0;
+        nextSliders.forEach((s, i) => {
+          const newOrder = i + 1;
+          if (Number(s.order) !== newOrder || s.order === undefined || s.order === null || s.order === '') {
+            batch.update(doc(db, 'sliders', s.id), { order: newOrder });
+            changed++;
+          }
+        });
+        if (changed > 0) await batch.commit();
+
+        sliders = nextSliders.map((s, i) => ({ ...s, order: i + 1 }));
+        renderSliders();
+        await syncAndNotify(`Slider moved to #${targetIdx + 1}`);
+      } catch (err) {
+        toast('Reorder failed: ' + err.message, false);
+        renderSliders();
+      } finally {
+        isReorderingSliders = false;
+      }
+      return;
+    }
+
+    if (act === 'del') {
+      if (isReorderingSliders) return;
+      if (!window.confirm('ဒီ Promo Slider ကို ဖျက်မှာ သေချာပါသလား?')) return;
+      btn.disabled = true;
+      try {
+        await deleteDoc(doc(db, 'sliders', id));
+        sliders = sliders.filter(s => s.id !== id);
+        renderSliders();
+        await syncAndNotify('Slider deleted');
+      } catch (err) {
+        toast('Delete failed: ' + err.message, false);
+        btn.disabled = false;
+      }
+    }
+  });
+
+  function closeSliderModal() {
+    $('sliderModal').classList.remove('open');
+    if (!$('prodModal').classList.contains('open')) document.body.classList.remove('locked');
+    restoreAdminFocus();
+  }
+  $('addSliderBtn').addEventListener('click', () => {
+    $('sliderForm').reset();
+    lastAdminModalFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    $('sliderModal').classList.add('open');
+    document.body.classList.add('locked');
+    setTimeout(() => { if ($('sliderModal').classList.contains('open')) $('sDesktop').focus(); }, 60);
+  });
+  $('closeSliderModal').addEventListener('click', closeSliderModal);
+  $('cancelSliderBtn').addEventListener('click', closeSliderModal);
+  $('sliderModal').addEventListener('click', (e) => { if (e.target === $('sliderModal')) closeSliderModal(); });
+
+  $('sliderForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const desktop = $('sDesktop').value.trim();
+    const mobileRaw = $('sMobile').value.trim();
+    if (!isValidHttpsUrl(desktop)) {
+      toast('Desktop Banner URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
+      return;
+    }
+    if (mobileRaw && !isValidHttpsUrl(mobileRaw)) {
+      toast('Mobile Banner URL ပုံစံမမှန်ပါ (https:// ဖြင့် စရပါမည်)', false);
+      return;
+    }
+    const mobile = mobileRaw || desktop;
+    const orderRaw = $('sOrder').value.trim();
+    const hasCustomOrder = orderRaw !== '' && Number.isFinite(Number(orderRaw)) && Number(orderRaw) >= 1;
+    const insertIdx = hasCustomOrder
+      ? Math.min(Math.max(1, Math.floor(Number(orderRaw))), sliders.length + 1) - 1
+      : sliders.length;
+
+    const btn = $('saveSliderBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      const batch = writeBatch(db);
+      const newRef = doc(collection(db, 'sliders'));
+      const planned = sliders.slice();
+      planned.splice(insertIdx, 0, { __isNew: true, id: newRef.id });
+
+      planned.forEach((s, i) => {
+        const targetOrder = i + 1;
+        if (s.__isNew) {
+          batch.set(newRef, { desktop, mobile, order: targetOrder, createdAt: serverTimestamp() });
+        } else if (Number(s.order) !== targetOrder || s.order === undefined || s.order === null || s.order === '') {
+          batch.update(doc(db, 'sliders', s.id), { order: targetOrder });
+        }
+      });
+
+      await batch.commit();
+
+      closeSliderModal();
+      await finishMutation(`Slider added at #${insertIdx + 1}!`);
+    } catch (err) {
+      toast('Failed: ' + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Add Slider';
+    }
+  });
+</script>
+</body>
+</html>
